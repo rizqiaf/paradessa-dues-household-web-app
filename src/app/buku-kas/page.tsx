@@ -18,6 +18,7 @@ import {
   FileSpreadsheet,
   FileText,
   RotateCcw,
+  Pencil,
 } from 'lucide-react';
 import {
   formatRupiah,
@@ -28,6 +29,8 @@ import {
 } from '@/lib/format';
 import { exportLedgerToExcel } from '@/lib/export-excel';
 import { useRole } from '@/context/RoleContext';
+import EditTransactionModal from '@/components/EditTransactionModal';
+import type { LedgerItem } from '@/lib/types';
 
 export default function BukuKasPage() {
   const { isAdmin } = useRole();
@@ -50,6 +53,11 @@ export default function BukuKasPage() {
   const [multiYearData, setMultiYearData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [editingItem, setEditingItem] = useState<LedgerItem | null>(null);
+  const [savedMessage, setSavedMessage] = useState('');
+  const isLocked = ledgerData?.status === 'terkunci';
+  const canEdit = isAdmin && !isLocked;
+
   // Available years
   const availableYears = [2025, 2026, 2027];
 
@@ -62,6 +70,7 @@ export default function BukuKasPage() {
   }, []);
 
   useEffect(() => {
+    setSavedMessage('');
     fetchLedger();
   }, [viewMode, selectedYear, selectedMonth, filterType, filterCategory, filterHouse, searchQuery]);
 
@@ -288,6 +297,17 @@ export default function BukuKasPage() {
         </div>
       )}
 
+      {viewMode === 'month' && savedMessage && (
+        <div role="status" className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+          {savedMessage}
+        </div>
+      )}
+      {viewMode === 'month' && isAdmin && isLocked && (
+        <p className="text-xs text-stone-500">
+          Bulan ini terkunci. Buka kunci di menu Pengaturan untuk mengubah transaksi.
+        </p>
+      )}
+
       {/* Filter Toolbar (Category, House, Type, Search) */}
       {viewMode === 'month' && (
         <div className="bg-white border border-stone-200/80 rounded-2xl p-4 shadow-[0_1px_4px_rgba(0,0,0,0.03)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -379,6 +399,7 @@ export default function BukuKasPage() {
                     <th className="px-4 py-3 text-right">Masuk (Rp)</th>
                     <th className="px-4 py-3 text-right">Keluar (Rp)</th>
                     <th className="px-4 py-3 text-right">Saldo Berjalan</th>
+                    {canEdit && <th className="px-4 py-3 text-center">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -401,18 +422,19 @@ export default function BukuKasPage() {
                     <td className="px-4 py-3 text-right font-extrabold text-stone-900">
                       {formatRupiah(ledgerData?.opening_balance || 0)}
                     </td>
+                    {canEdit && <td />}
                   </tr>
 
                   {/* Transaction Rows */}
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-12 text-center text-stone-400">
+                      <td colSpan={canEdit ? 8 : 7} className="px-4 py-12 text-center text-stone-400">
                         Memuat data buku kas...
                       </td>
                     </tr>
                   ) : ledgerData?.items?.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-12 text-center text-stone-400">
+                      <td colSpan={canEdit ? 8 : 7} className="px-4 py-12 text-center text-stone-400">
                         Tidak ada transaksi tercatat untuk bulan {BULAN_INDONESIA[selectedMonth]} {selectedYear}.
                       </td>
                     </tr>
@@ -455,6 +477,22 @@ export default function BukuKasPage() {
                           <td className="px-4 py-3.5 text-right font-extrabold text-stone-900 whitespace-nowrap">
                             {formatRupiah(item.running_balance)}
                           </td>
+                          {canEdit && (
+                            <td className="px-4 py-3.5 text-center">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSavedMessage('');
+                                  setEditingItem(item);
+                                }}
+                                aria-label={`Edit transaksi ${item.description}`}
+                                title="Edit transaksi"
+                                className="p-2 rounded-lg bg-stone-100 hover:bg-orange-100 text-stone-600 hover:text-orange-700 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       );
                     })
@@ -475,6 +513,7 @@ export default function BukuKasPage() {
                     <td className="px-4 py-3.5 text-right text-orange-600 text-sm font-black">
                       {formatRupiah(ledgerData?.closing_balance || 0)}
                     </td>
+                    {canEdit && <td />}
                   </tr>
                 </tfoot>
               </table>
@@ -610,6 +649,19 @@ export default function BukuKasPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {editingItem && (
+        <EditTransactionModal
+          item={editingItem}
+          categories={categories}
+          onClose={() => setEditingItem(null)}
+          onSaved={(message) => {
+            setEditingItem(null);
+            setSavedMessage(message);
+            fetchLedger();
+          }}
+        />
       )}
     </div>
   );

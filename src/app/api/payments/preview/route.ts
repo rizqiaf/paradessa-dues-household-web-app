@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { calculateAutoAllocation, getNextYearMonth } from '@/lib/allocation';
+import { getSubscriptions } from '@/lib/dues-posting';
 import { BULAN_INDONESIA } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -23,18 +24,7 @@ export async function POST(request: NextRequest) {
     const txYearMonth = txDate.slice(0, 7);
 
     // 1. Get house subscriptions
-    const subRows = (await db.prepare(`
-      SELECT s.component_name, f.amount
-      FROM house_subscriptions s
-      JOIN fee_components f ON s.component_id = f.id
-      WHERE s.house_code = ? AND s.is_active = 1
-    `).all(house_code)) as any[];
-
-    const subscriptions = subRows.length > 0 ? subRows : [
-      { component_name: 'Pokok', amount: 50000 },
-      { component_name: 'Air', amount: 20000 },
-      { component_name: 'Sampah', amount: 50000 },
-    ];
+    const subscriptions = await getSubscriptions(db, house_code);
 
     // 2. Get existing unpaid dues for this house
     const duesRows = (await db.prepare(`

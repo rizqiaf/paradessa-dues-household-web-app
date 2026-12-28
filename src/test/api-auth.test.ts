@@ -13,7 +13,7 @@ const modules = import.meta.glob<Record<string, any>>(['../app/api/**/route.ts',
 const routes = Object.keys(modules).map((f) => f.slice('../app/api/'.length, -'/route.ts'.length));
 const load = (route: string) => modules[`../app/api/${route}/route.ts`]();
 
-const ADMIN_ONLY_READS = ['settings', 'audit-logs', 'users'];
+const ADMIN_ONLY_READS = ['settings', 'audit-logs', 'users', 'ledger/[source]/[id]'];
 
 let wargaToken: string;
 let adminToken: string;

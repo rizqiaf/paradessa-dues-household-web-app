@@ -1,0 +1,172 @@
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
+import fs from 'fs';
+import { NextRequest } from 'next/server';
+import { getDb, initSchema } from '../lib/db';
+import { createSession, seedDefaultUsers } from '../lib/auth';
+import { getMonthLedger } from '../lib/ledger';
+import { POST as createPayment } from '../app/api/payments/route';
+import { PUT } from '../app/api/ledger/[source]/[id]/route';
+
+// A file, not :memory:, because libsql transactions open a second connection
+const dbFile = vi.hoisted(() => {
+  const file = `${process.env.TMPDIR || '/tmp'}/ledger-edit-test-${process.pid}-${Date.now()}.db`;
+  process.env.TURSO_DATABASE_URL = `file:${file}`;
+  return file;
+});
+
+let token: string;
+
+const request = (method: string, body: unknown) =>
+  new NextRequest('http://localhost/api', {
+    method,
+    headers: { cookie: `paradessa_session=${token}` },
+    body: JSON.stringify(body),
+  });
+
+const run = (sql: string, ...args: any[]) => getDb().prepare(sql).run(...args);
+const all = (sql: string, ...args: any[]) => getDb().prepare(sql).all<any>(...args);
+
+async function pay(house_code: string, amount: number, date = '2026-03-10', target_month = '2026-03'): Promise<string> {
+  const res = await createPayment(request('POST', { house_code, amount, date, target_month, payer_name: 'Budi' }));
+  return (await res.json()).paymentId;
+}
+
+async function edit(source: string, id: string, changes: Record<string, unknown>) {
+  const res = await PUT(request('PUT', changes), { params: { source, id } });
+  return { status: res.status, ...(await res.json()) };
+}
+
+/** "2026-03": total paid on that month's dues rows */
+async function paidByMonth(house: string): Promise<Record<string, number>> {
+  const rows = await all('SELECT year_month, sum(paid_amount) as paid FROM dues WHERE house_code = ? GROUP BY year_month', house);
+  return Object.fromEntries(rows.map((r) => [r.year_month, r.paid]));
+}
+
+beforeAll(async () => {
+  await initSchema(getDb());
+  await seedDefaultUsers(getDb());
+  token = (await createSession('USR-ADMIN-1')).token;
+});
+
+afterAll(() => {
+  for (const suffix of ['', '-wal', '-shm']) fs.rmSync(dbFile + suffix, { force: true });
+});
+
+beforeEach(async () => {
+  await getDb().exec(`
+    DELETE FROM payment_allocations; DELETE FROM house_credits; DELETE FROM payments; DELETE FROM dues;
+    DELETE FROM expenses; DELETE FROM advance_settlements; DELETE FROM advances; DELETE FROM month_locks;
+    DELETE FROM audit_log; DELETE FROM houses;
+    INSERT INTO houses (id, code, block, created_at, updated_at) VALUES ('H-A1','A1','A','x','x'), ('H-A2','A2','A','x','x');
+  `);
+});
+
+describe('editing a payment', () => {
+  it('lowering the amount removes the months it no longer covers', async () => {
+    const id = await pay('A1', 240000);
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000, '2026-04': 120000 });
+
+    expect((await edit('payment', id, { amount: 120000 })).status).toBe(200);
+
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000 });
+    expect((await getMonthLedger(2026, 3)).closing_balance).toBe(120000);
+  });
+
+  it('keeps what other payments put on the same month', async () => {
+    await pay('A1', 50000);
+    const second = await pay('A1', 70000);
+
+    await edit('payment', second, { amount: 20000 });
+
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 70000 });
+    const statuses = await all("SELECT component_name, status FROM dues WHERE house_code = 'A1' ORDER BY component_name");
+    expect(statuses.map((d) => `${d.component_name}:${d.status}`)).toEqual(['Air:lunas', 'Pokok:lunas']);
+  });
+
+  it('moving to another house skips the months that house already paid', async () => {
+    await pay('A2', 120000);
+    const id = await pay('A1', 120000);
+
+    const res = await edit('payment', id, { house_code: 'A2' });
+
+    expect(res.allocationSummary).toBe("Iuran Apr'26");
+    expect(await paidByMonth('A1')).toEqual({});
+    expect(await paidByMonth('A2')).toEqual({ '2026-03': 120000, '2026-04': 120000 });
+  });
+
+  it('counts months already paid by imported "Total" allocations', async () => {
+    await run(`INSERT INTO payments (id, payment_number, date, house_id, house_code, payer_name, amount, created_at, updated_at)
+               VALUES ('IMP-1', 'IMP-1', '2026-03-01', 'H-A2', 'A2', 'Impor', 120000, 'x', 'x')`);
+    await run(`INSERT INTO payment_allocations (id, payment_id, house_id, house_code, year_month, component_name, amount, created_at)
+               VALUES ('AL-IMP', 'IMP-1', 'H-A2', 'A2', '2026-03', 'Total', 120000, 'x')`);
+    const id = await pay('A1', 120000);
+
+    await edit('payment', id, { house_code: 'A2' });
+
+    expect(await paidByMonth('A2')).toEqual({ '2026-04': 120000 });
+  });
+
+  it('turns an unallocatable remainder into credit and drops it again', async () => {
+    const id = await pay('A1', 120000);
+    await edit('payment', id, { amount: 120000 * 37 });
+    expect((await all('SELECT amount FROM house_credits'))[0].amount).toBe(120000);
+
+    await edit('payment', id, { amount: 120000 });
+    expect(await all('SELECT * FROM house_credits')).toEqual([]);
+  });
+
+  it('a date change moves the cash but not the dues months', async () => {
+    const id = await pay('A1', 120000);
+
+    await edit('payment', id, { date: '2026-04-02', note: 'salah tanggal' });
+
+    expect((await getMonthLedger(2026, 3)).total_masuk).toBe(0);
+    expect((await getMonthLedger(2026, 4)).total_masuk).toBe(120000);
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000 });
+    expect((await all('SELECT * FROM audit_log WHERE action = ?', 'UPDATE')).length).toBe(1);
+  });
+});
+
+describe('editing other entries', () => {
+  it('updates an expense and the running balance', async () => {
+    await run(`INSERT INTO expenses (id, expense_number, date, category, description, amount, created_at, updated_at)
+               VALUES ('E1', 'E1', '2026-03-05', 'Lain-lain', 'Lampu', 30000, 'x', 'x')`);
+
+    expect((await edit('expense', 'E1', { amount: 45000 })).status).toBe(200);
+    expect((await getMonthLedger(2026, 3)).closing_balance).toBe(-45000);
+  });
+
+  it('keeps the advance balance in step with its cash settlement', async () => {
+    await run(`INSERT INTO advances (id, advance_number, date, resident_name, description, total_amount, settled_amount, balance, status, created_at, updated_at)
+               VALUES ('A', 'A', '2026-03-01', 'Robi', 'Liwet', 100000, 40000, 60000, 'active', 'x', 'x')`);
+    await run(`INSERT INTO advance_settlements (id, advance_id, date, amount, settlement_type, created_at)
+               VALUES ('S', 'A', '2026-03-02', 40000, 'cash', 'x')`);
+
+    expect((await edit('advance_settlement', 'S', { amount: 100001 })).status).toBe(400);
+    expect((await edit('advance_settlement', 'S', { amount: 100000 })).status).toBe(200);
+    expect((await all('SELECT balance, status FROM advances'))[0]).toMatchObject({ balance: 0, status: 'settled' });
+  });
+});
+
+describe('rejected edits change nothing', () => {
+  it('refuses a locked month, whether the entry is in it or moving into it', async () => {
+    const id = await pay('A1', 120000);
+    await run(`INSERT INTO month_locks (id, year_month, status, created_at) VALUES ('L', '2026-02', 'terkunci', 'x')`);
+
+    expect((await edit('payment', id, { date: '2026-02-20' })).status).toBe(403);
+
+    await run(`UPDATE month_locks SET year_month = '2026-03'`);
+    expect((await edit('payment', id, { date: '2026-04-20' })).status).toBe(403);
+    expect((await all('SELECT date FROM payments'))[0].date).toBe('2026-03-10');
+  });
+
+  it('refuses invalid input', async () => {
+    const id = await pay('A1', 120000);
+    for (const bad of [{ amount: 0 }, { amount: '5000' }, { amount: 10.5 }, { date: '2026-02-30' }, { house_code: 'Z9' }, { payer_name: ' ' }, { method: 'barter' }]) {
+      expect((await edit('payment', id, bad)).status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await edit('payment', 'nope', {})).status).toBe(404);
+    expect((await edit('users', 'USR-ADMIN-1', {})).status).toBe(404);
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000 });
+  });
+});

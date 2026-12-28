@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
 import { calculateAutoAllocation, getNextYearMonth } from '@/lib/allocation';
+import { applyAllocations, getSubscriptions } from '@/lib/dues-posting';
 
 export const dynamic = 'force-dynamic';
 
@@ -108,19 +109,7 @@ export async function POST(request: NextRequest) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
     `).run(paymentId, paymentNumber, txDate, houseId, house_code, payer_name || `Warga ${house_code}`, amount, method, proof_photo || null, note || null);
 
-    // Get subscriptions for this house
-    const subRows = (await db.prepare(`
-      SELECT s.component_name, f.amount
-      FROM house_subscriptions s
-      JOIN fee_components f ON s.component_id = f.id
-      WHERE s.house_code = ? AND s.is_active = 1
-    `).all(house_code)) as any[];
-
-    const subscriptions = subRows.length > 0 ? subRows : [
-      { component_name: 'Pokok', amount: 50000 },
-      { component_name: 'Air', amount: 20000 },
-      { component_name: 'Sampah', amount: 50000 },
-    ];
+    const subscriptions = await getSubscriptions(db, house_code);
 
     let allocationsToSave = custom_allocations;
     let houseCreditAmount = 0;
@@ -157,43 +146,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Save allocations and update dues
-    for (const alloc of allocationsToSave) {
-      const allocId = `AL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-      await db.prepare(`
-        INSERT INTO payment_allocations (id, payment_id, due_id, house_id, house_code, year_month, component_name, amount, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-      `).run(allocId, paymentId, alloc.due_id || null, houseId, house_code, alloc.year_month, alloc.component_name, alloc.amount);
-
-      // Upsert due
-      const existingDue = (await db.prepare(`
-        SELECT id, amount, paid_amount FROM dues
-        WHERE house_code = ? AND year_month = ? AND component_name = ?
-      `).get(house_code, alloc.year_month, alloc.component_name)) as any;
-
-      if (existingDue) {
-        const newPaid = existingDue.paid_amount + alloc.amount;
-        const newStatus = newPaid >= existingDue.amount ? 'lunas' : (newPaid > 0 ? 'sebagian' : 'belum bayar');
-        await db.prepare(`
-          UPDATE dues
-          SET paid_amount = ?, status = ?, updated_at = datetime('now')
-          WHERE id = ?
-        `).run(newPaid, newStatus, existingDue.id);
-      } else {
-        // Create due
-        const dueId = `DUE-${house_code}-${alloc.year_month}-${alloc.component_name}`;
-        const sub = subscriptions.find((s) => s.component_name === alloc.component_name);
-        const standardAmount = sub ? sub.amount : alloc.amount;
-        const dueStatus = alloc.amount >= standardAmount ? 'lunas' : (alloc.amount > 0 ? 'sebagian' : 'belum bayar');
-        await db.prepare(`
-          INSERT INTO dues (id, house_id, house_code, year_month, component_id, component_name, amount, paid_amount, status, created_at, updated_at)
-          VALUES (?, ?, ?, ?, 'GEN', ?, ?, ?, ?, datetime('now'), datetime('now'))
-          ON CONFLICT(house_code, year_month, component_name) DO UPDATE SET
-            paid_amount = dues.paid_amount + excluded.paid_amount,
-            status = CASE WHEN (dues.paid_amount + excluded.paid_amount) >= dues.amount THEN 'lunas' ELSE 'sebagian' END,
-            updated_at = datetime('now')
-        `).run(dueId, houseId, house_code, alloc.year_month, alloc.component_name, standardAmount, alloc.amount, dueStatus);
-      }
-    }
+    await applyAllocations(db, { id: paymentId, houseId, houseCode: house_code }, allocationsToSave, subscriptions);
 
     // 4. Overpayment becomes house credit
     if (houseCreditAmount > 0) {

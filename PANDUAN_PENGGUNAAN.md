@@ -81,6 +81,7 @@ Buku kas digital yang merefleksikan arus uang masuk dan uang keluar secara otoma
 - **Navigasi Periode:** Pilih tahun dan tab bulan (**Januari – Desember**). Tombol panah kiri/kanan memungkinkan navigasi berkesinambungan (misal dari Desember 2025 langsung ke Januari 2026).
 - **Saldo Berjalan Otomatis:** Saldo awal tiap bulan otomatis terbawa dari saldo akhir bulan sebelumnya. Setiap ada perubahan pada transaksi masa lalu, saldo bulan-bulan berikutnya otomatis dihitung ulang (*cascade recalculation*).
 - **Tombol Segarkan (Refresh):** Terletak di bilah kanan atas tabel. Klik ikon ini kapan saja untuk memuat ulang data mutasi kas terbaru langsung dari server tanpa me-reload browser.
+- **Edit Transaksi (khusus Bendahara):** Klik ikon pensil di kolom *Aksi* untuk memperbaiki tanggal, nominal, atau keterangan. Saldo dan laporan ikut terbarui. Jika nominal atau rumah pada pembayaran iuran diubah, alokasi iuran dihitung ulang. Bulan yang terkunci harus dibuka dulu di **Pengaturan**.
 - **Pencarian & Filter:** Saring transaksi berdasarkan kata kunci keterangan, jenis (Semua / Masuk Saja / Keluar Saja), kategori pengeluaran, atau blok rumah tertentu (contoh: `A18`).
 - **Mode Tampilan:** Tersedia pilihan tampilan **Bulanan**, **1 Tahun** (rekapitulasi 12 bulan), dan **Multi-Tahun**.
 - **Ekspor Data:** Klik tombol **Export Excel** untuk mengunduh mutasi kas dalam format `.xlsx`.
