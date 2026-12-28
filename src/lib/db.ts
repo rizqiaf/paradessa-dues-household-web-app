@@ -81,6 +81,8 @@ export function getDb(): DatabaseClient {
     const client = createClient({
       url,
       authToken,
+      // Next.js caches fetch() by default, which froze Turso reads (e.g. Rekap Iuran kept showing old data)
+      fetch: (request: Request) => fetch(request, { cache: 'no-store' }),
     });
 
     dbInstance = createDbWrapper(client);
