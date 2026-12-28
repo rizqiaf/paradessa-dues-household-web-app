@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CreditCard,
@@ -39,6 +39,8 @@ export default function CatatPembayaranPage() {
   // Preview state
   const [previewData, setPreviewData] = useState<any>(null);
   const [quickLunasAmount, setQuickLunasAmount] = useState<number>(0);
+  const [monthAmounts, setMonthAmounts] = useState<Array<{ year_month: string; remaining: number }>>([]);
+  const previewRequest = useRef(0);
   const [existingCredit, setExistingCredit] = useState<number>(0);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -67,6 +69,7 @@ export default function CatatPembayaranPage() {
       setPreviewData(null);
       setQuickLunasAmount(0);
       setSuggestedMonth('');
+      setMonthAmounts([]);
       return;
     }
     const h = houses.find((item) => item.code === selectedHouse);
@@ -89,6 +92,7 @@ export default function CatatPembayaranPage() {
 
   const fetchPreview = async (houseCode: string, payAmount: number, payDate: string, tMonth: string) => {
     setLoadingPreview(true);
+    const requestId = ++previewRequest.current;
     try {
       const res = await fetch('/api/payments/preview', {
         method: 'POST',
@@ -101,8 +105,10 @@ export default function CatatPembayaranPage() {
         }),
       });
       const json = await res.json();
-      if (json.success) {
+      // A slower, older answer must not overwrite a newer one
+      if (json.success && requestId === previewRequest.current) {
         setPreviewData(json.preview);
+        setMonthAmounts(json.monthAmounts || []);
         setQuickLunasAmount(json.quickLunasAmount);
         setExistingCredit(json.existingCredit);
         setSuggestedMonth(json.suggestedMonth || '');
@@ -135,6 +141,16 @@ export default function CatatPembayaranPage() {
     setNote(`Iuran ${formatBulanTahun(nextYearMonth)} (Bayar di Muka)`);
   };
 
+  const amountForMonths = (count: number) =>
+    monthAmounts.slice(0, count).reduce((sum, m) => sum + m.remaining, 0);
+
+  const handleSelectMonths = (count: number) => {
+    setAmount(amountForMonths(count));
+    if (!note || note.startsWith('Iuran')) {
+      setNote(`Iuran ${monthAmounts.slice(0, count).map((m) => formatBulanTahun(m.year_month, true)).join(', ')}`);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedHouse || !amount || amount <= 0) {
@@ -158,14 +174,13 @@ export default function CatatPembayaranPage() {
           method,
           proof_photo: proofPhoto || null,
           note,
-          custom_allocations: previewData?.allocations || null,
           target_month: targetMonth,
         }),
       });
 
       const json = await res.json();
       if (json.success) {
-        setSuccessMessage(`Pembayaran sebesar ${formatRupiah(Number(amount))} untuk Blok ${selectedHouse} berhasil disimpan! Mengalihkan ke Buku Kas...`);
+        setSuccessMessage(`Pembayaran sebesar ${formatRupiah(Number(amount))} untuk Blok ${selectedHouse} berhasil disimpan (${json.coverageSummary}). Mengalihkan ke Buku Kas...`);
         setAmount('');
         setNote('');
         setProofPhoto('');
@@ -430,6 +445,38 @@ export default function CatatPembayaranPage() {
             </div>
           )}
 
+          {/* Pay several months at once */}
+          {selectedHouse && monthAmounts.length > 0 && (
+            <fieldset>
+              <legend className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
+                Bayar Untuk Berapa Bulan?
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {[1, 2, 3, 4, 5, 6, 12].filter((n) => n <= monthAmounts.length).map((n) => {
+                  const selected = amount === amountForMonths(n);
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => handleSelectMonths(n)}
+                      className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        selected
+                          ? 'bg-orange-500 text-white border-orange-500 shadow-xs'
+                          : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
+                      }`}
+                    >
+                      {n} Bulan
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-stone-500 mt-1.5">
+                Mulai {formatBulanTahun(monthAmounts[0].year_month)}. Bulan yang sudah lunas dilewati otomatis. Nominal dihitung dari iuran penuh (Pokok, Air, Sampah).
+              </p>
+            </fieldset>
+          )}
+
           {/* Amount & Date Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -444,8 +491,8 @@ export default function CatatPembayaranPage() {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                   required
-                  min={1000}
-                  step={1000}
+                  min={1}
+                  step={1}
                   className="w-full pl-11 pr-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-900 font-black text-base focus:outline-none focus:border-orange-500 focus:bg-white"
                 />
               </div>

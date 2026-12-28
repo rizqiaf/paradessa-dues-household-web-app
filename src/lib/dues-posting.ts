@@ -1,5 +1,6 @@
 import { DatabaseClient } from './db';
 import {
+  calculateAutoAllocation,
   generateMonthComponents,
   getNextYearMonth,
   ProposedAllocation,
@@ -8,6 +9,43 @@ import {
 } from './allocation';
 
 /** How a payment's money is posted to (and removed from) dues. */
+
+export const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Which months a new payment would cover. Preview and save both use this. */
+export async function planPayment(
+  db: DatabaseClient,
+  houseCode: string,
+  amount: number,
+  txMonth: string,
+  targetMonth?: string | null
+) {
+  const subscriptions = await getSubscriptions(db, houseCode);
+  const unpaidDues = (await db.prepare(`
+    SELECT id, year_month, component_name, amount, paid_amount, (amount - paid_amount) as remaining
+    FROM dues
+    WHERE house_code = ? AND (amount - paid_amount) > 0
+    ORDER BY year_month ASC
+  `).all(houseCode)) as UnpaidDueItem[];
+  const lastPaidRow = (await db.prepare('SELECT max(year_month) as last_paid FROM payment_allocations WHERE house_code = ?').get(houseCode)) as any;
+  const lastPaidMonth: string | null = lastPaidRow?.last_paid || null;
+
+  // Oldest unpaid due first, otherwise the month after the last one paid
+  const suggestedMonth = unpaidDues[0]?.year_month ?? (lastPaidMonth ? getNextYearMonth(lastPaidMonth) : txMonth);
+  const startMonth = targetMonth && YEAR_MONTH.test(targetMonth) ? targetMonth : suggestedMonth;
+
+  const openDues = await getOpenDuesFrom(db, houseCode, startMonth, subscriptions);
+  const allocation = calculateAutoAllocation(amount, openDues, subscriptions, txMonth, startMonth);
+
+  // What each of the next 12 unpaid months still costs
+  const byMonth = new Map<string, number>();
+  for (const due of openDues) {
+    if (due.remaining > 0) byMonth.set(due.year_month, (byMonth.get(due.year_month) || 0) + due.remaining);
+  }
+  const monthAmounts = Array.from(byMonth, ([year_month, remaining]) => ({ year_month, remaining })).slice(0, 12);
+
+  return { subscriptions, unpaidDues, lastPaidMonth, suggestedMonth, startMonth, allocation, monthAmounts };
+}
 
 export async function getSubscriptions(db: DatabaseClient, houseCode: string): Promise<SubscribedComponent[]> {
   const rows = await db.prepare(`

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-import { calculateAutoAllocation, getNextYearMonth } from '@/lib/allocation';
-import { getSubscriptions } from '@/lib/dues-posting';
+import { planPayment } from '@/lib/dues-posting';
 import { BULAN_INDONESIA } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -23,39 +22,16 @@ export async function POST(request: NextRequest) {
     const txDate = date || new Date().toISOString().slice(0, 10);
     const txYearMonth = txDate.slice(0, 7);
 
-    // 1. Get house subscriptions
-    const subscriptions = await getSubscriptions(db, house_code);
-
-    // 2. Get existing unpaid dues for this house
-    const duesRows = (await db.prepare(`
-      SELECT id, year_month, component_name, amount, paid_amount, (amount - paid_amount) as remaining
-      FROM dues
-      WHERE house_code = ? AND (amount - paid_amount) > 0
-      ORDER BY year_month ASC
-    `).all(house_code)) as any[];
-
-    // 3. Find last paid month for this house from payment_allocations
-    const lastPaidRow = (await db.prepare(`
-      SELECT max(year_month) as last_paid
-      FROM payment_allocations
-      WHERE house_code = ?
-    `).get(house_code)) as any;
-
-    const lastPaidMonth = lastPaidRow?.last_paid || null;
-    let suggestedMonth = txYearMonth; // Default to transaction month (e.g. 2026-10)
-
-    if (duesRows.length > 0) {
-      // If there are recorded unpaid dues, start from the oldest unpaid due
-      suggestedMonth = duesRows[0].year_month;
-    } else if (lastPaidMonth) {
-      // If no recorded unpaid dues, start right after the last paid month!
-      suggestedMonth = getNextYearMonth(lastPaidMonth);
-    }
-
-    // Determine the active target month
-    const effectiveTargetMonth = (target_month && target_month !== 'auto')
-      ? target_month
-      : suggestedMonth;
+    const payAmount = parseInt(String(amount || 0), 10);
+    const {
+      subscriptions,
+      unpaidDues: duesRows,
+      lastPaidMonth,
+      suggestedMonth,
+      startMonth: effectiveTargetMonth,
+      allocation: allocationResult,
+      monthAmounts,
+    } = await planPayment(db, house_code, payAmount, txYearMonth, target_month);
 
     // 4. Quick lunas calculation: how much is needed to pay all unpaid dues up to current month
     let quickLunasAmount = 0;
@@ -67,16 +43,6 @@ export async function POST(request: NextRequest) {
     if (quickLunasAmount === 0) {
       quickLunasAmount = subscriptions.reduce((s, c) => s + c.amount, 0);
     }
-
-    // 5. Calculate allocation with target month
-    const payAmount = parseInt(String(amount || 0), 10);
-    const allocationResult = calculateAutoAllocation(
-      payAmount,
-      duesRows,
-      subscriptions,
-      txYearMonth,
-      effectiveTargetMonth
-    );
 
     // 6. Existing house credit
     const creditRow = (await db.prepare('SELECT sum(amount) as total_credit FROM house_credits WHERE house_code = ?').get(house_code)) as any;
@@ -119,6 +85,7 @@ export async function POST(request: NextRequest) {
       lastPaidMonth,
       availableMonths,
       preview: allocationResult,
+      monthAmounts,
     }, {
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate',

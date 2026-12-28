@@ -65,13 +65,14 @@ Seringkali ada warga yang sudah mulai membayar iuran untuk bulan depan meskipun 
    - **Bayar Bulan Depan (Di Muka):** Membayar lebih awal untuk bulan berikutnya (misal November 2026).
    - **Otomatis / Urut Tunggakan:** Mengalokasikan dana ke tunggakan tertua yang belum lunas.
    - **Pilih Bulan Spesifik:** Dropdown seluruh bulan dari awal tahun hingga tahun depan.
-4. **Nominal Pembayaran:** Masukkan jumlah uang yang diterima (misal Rp 120.000 untuk paket lengkap Pokok + Air + Sampah).
-5. **Tanggal & Metode:** Tentukan tanggal penerimaan uang serta metode (Transfer Bank atau Tunai/Cash).
-6. **Catatan (Opsional):** Tambahkan berita transfer atau keterangan jika ada.
-7. **Periksa Preview Alokasi:**
+4. **Bayar Beberapa Bulan Sekaligus:** Klik **2 Bulan**, **3 Bulan**, dst. Nominal terisi otomatis dan bulan yang dicakup tampil di Preview Alokasi (misal Desember 2026 dan Januari 2027). Uang tercatat di Buku Kas pada tanggal diterima; bulan yang sudah lunas dilewati.
+5. **Nominal Pembayaran:** Masukkan jumlah uang yang diterima (misal Rp 120.000 untuk paket lengkap Pokok + Air + Sampah).
+6. **Tanggal & Metode:** Tentukan tanggal penerimaan uang serta metode (Transfer Bank atau Tunai/Cash).
+7. **Catatan (Opsional):** Tambahkan berita transfer atau keterangan jika ada.
+8. **Periksa Preview Alokasi:**
    - Sistem menampilkan rincian alokasi secara transparan (komponen Pokok Rp 50.000, Air Rp 20.000, Sampah Rp 50.000).
    - Terdapat label status: **Iuran Bulan Berjalan**, **Bayar di Muka (Prepayment)**, atau **Pelunasan Tunggakan**.
-8. Klik **Simpan Pembayaran**. Data mutasi langsung masuk ke Buku Kas dan rekap iuran otomatis terupdate.
+9. Klik **Simpan Pembayaran**. Data mutasi langsung masuk ke Buku Kas dan rekap iuran otomatis terupdate.
 
 ---
 

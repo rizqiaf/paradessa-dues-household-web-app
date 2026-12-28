@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
-import { calculateAutoAllocation, getNextYearMonth } from '@/lib/allocation';
-import { applyAllocations, getSubscriptions } from '@/lib/dues-posting';
+import { applyAllocations, planPayment, YEAR_MONTH } from '@/lib/dues-posting';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,12 +69,14 @@ export async function POST(request: NextRequest) {
       method = 'transfer',
       proof_photo,
       note,
-      custom_allocations,
       target_month,
     } = body;
 
-    if (!house_code || !amount || amount <= 0) {
+    if (!house_code || !Number.isSafeInteger(amount) || amount <= 0) {
       return NextResponse.json({ success: false, error: 'Rumah dan nominal pembayaran valid wajib diisi' }, { status: 400 });
+    }
+    if (target_month && target_month !== 'auto' && !YEAR_MONTH.test(target_month)) {
+      return NextResponse.json({ success: false, error: 'Bulan tujuan tidak valid' }, { status: 400 });
     }
 
     const txDate = date || new Date().toISOString().slice(0, 10);
@@ -90,88 +91,58 @@ export async function POST(request: NextRequest) {
       }, { status: 403 });
     }
 
-    // Get house
-    const house = (await db.prepare('SELECT id, code FROM houses WHERE code = ?').get(house_code)) as any;
-    const houseId = house ? house.id : `H-${house_code}`;
-    if (!house) {
-      await db.prepare(`
-        INSERT INTO houses (id, code, block, status, created_at, updated_at)
-        VALUES (?, ?, ?, 'dihuni', datetime('now'), datetime('now'))
-      `).run(houseId, house_code, house_code.charAt(0));
-    }
-
     const paymentId = `PAY-${Date.now()}`;
     const paymentNumber = `PAY-${txDate.replace(/-/g, '')}-${Math.floor(Math.random() * 900 + 100)}`;
 
-    // 1. Insert payment record
-    await db.prepare(`
-      INSERT INTO payments (id, payment_number, date, house_id, house_code, payer_name, amount, method, proof_photo, note, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-    `).run(paymentId, paymentNumber, txDate, houseId, house_code, payer_name || `Warga ${house_code}`, amount, method, proof_photo || null, note || null);
-
-    const subscriptions = await getSubscriptions(db, house_code);
-
-    let allocationsToSave = custom_allocations;
-    let houseCreditAmount = 0;
-
-    // 2. If no custom allocations provided, run auto-allocation
-    if (!allocationsToSave || allocationsToSave.length === 0) {
-      const duesRows = (await db.prepare(`
-        SELECT id, year_month, component_name, amount, paid_amount, (amount - paid_amount) as remaining
-        FROM dues
-        WHERE house_code = ? AND (amount - paid_amount) > 0
-        ORDER BY year_month ASC
-      `).all(house_code)) as any[];
-
-      const lastPaidRow = (await db.prepare(`
-        SELECT max(year_month) as last_paid
-        FROM payment_allocations
-        WHERE house_code = ?
-      `).get(house_code)) as any;
-
-      let suggestedMonth = txYearMonth;
-      if (duesRows.length > 0) {
-        suggestedMonth = duesRows[0].year_month;
-      } else if (lastPaidRow?.last_paid) {
-        suggestedMonth = getNextYearMonth(lastPaidRow.last_paid);
+    // One payment can write many months, so it is saved completely or not at all
+    const saved = await db.transaction(async (tx) => {
+      const house = (await tx.prepare('SELECT id, code FROM houses WHERE code = ?').get(house_code)) as any;
+      const houseId = house ? house.id : `H-${house_code}`;
+      if (!house) {
+        await tx.prepare(`
+          INSERT INTO houses (id, code, block, status, created_at, updated_at)
+          VALUES (?, ?, ?, 'dihuni', datetime('now'), datetime('now'))
+        `).run(houseId, house_code, house_code.charAt(0));
       }
 
-      const effectiveTargetMonth = (target_month && target_month !== 'auto')
-        ? target_month
-        : suggestedMonth;
+      // 1. Insert payment record
+      await tx.prepare(`
+        INSERT INTO payments (id, payment_number, date, house_id, house_code, payer_name, amount, method, proof_photo, note, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+      `).run(paymentId, paymentNumber, txDate, houseId, house_code, payer_name || `Warga ${house_code}`, amount, method, proof_photo || null, note || null);
 
-      const autoResult = calculateAutoAllocation(amount, duesRows, subscriptions, txYearMonth, effectiveTargetMonth);
-      allocationsToSave = autoResult.allocations;
-      houseCreditAmount = autoResult.houseCredit;
-    }
+      // 2. Allocate across months and update dues
+      const { subscriptions, allocation } = await planPayment(tx, house_code, amount, txYearMonth, target_month);
+      await applyAllocations(tx, { id: paymentId, houseId, houseCode: house_code }, allocation.allocations, subscriptions);
 
-    // 3. Save allocations and update dues
-    await applyAllocations(db, { id: paymentId, houseId, houseCode: house_code }, allocationsToSave, subscriptions);
+      // 3. Overpayment becomes house credit
+      if (allocation.houseCredit > 0) {
+        await tx.prepare(`
+          INSERT INTO house_credits (id, house_id, house_code, payment_id, amount, note, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, 'Kelebihan pembayaran', datetime('now'), datetime('now'))
+        `).run(`CR-${paymentId}`, houseId, house_code, paymentId, allocation.houseCredit);
+      }
 
-    // 4. Overpayment becomes house credit
-    if (houseCreditAmount > 0) {
-      await db.prepare(`
-        INSERT INTO house_credits (id, house_id, house_code, payment_id, amount, note, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, 'Kelebihan pembayaran', datetime('now'), datetime('now'))
-      `).run(`CR-${paymentId}`, houseId, house_code, paymentId, houseCreditAmount);
-    }
+      // 4. Audit log
+      await recordAuditLog('Bendahara', 'CREATE', 'payment', paymentId, null, {
+        paymentNumber,
+        house_code,
+        amount,
+        date: txDate,
+        allocationsCount: allocation.allocations.length,
+        credit: allocation.houseCredit,
+      }, tx);
 
-    // 5. Audit log
-    await recordAuditLog('Bendahara', 'CREATE', 'payment', paymentId, null, {
-      paymentNumber,
-      house_code,
-      amount,
-      date: txDate,
-      allocationsCount: allocationsToSave.length,
-      credit: houseCreditAmount,
-    }, db);
+      return allocation;
+    });
 
     return NextResponse.json({
       success: true,
       paymentId,
       paymentNumber,
-      houseCreditAmount,
-      allocationsCount: allocationsToSave.length,
+      houseCreditAmount: saved.houseCredit,
+      allocationsCount: saved.allocations.length,
+      coverageSummary: saved.coverageSummary,
     }, {
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate',
