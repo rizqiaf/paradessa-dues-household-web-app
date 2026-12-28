@@ -331,100 +331,92 @@ export default function DashboardPage() {
               : 1000000;
             const step = rawMax > 2500000 ? 1000000 : 500000;
             const chartMaxVal = Math.max(1000000, Math.ceil(rawMax / step) * step);
-            const gridLevels = [
-              { label: formatRupiah(chartMaxVal), percent: 100 },
-              { label: formatRupiah(Math.round(chartMaxVal * 0.75)), percent: 75 },
-              { label: formatRupiah(Math.round(chartMaxVal * 0.5)), percent: 50 },
-              { label: formatRupiah(Math.round(chartMaxVal * 0.25)), percent: 25 },
-            ];
+            // Short axis labels ("4 jt" / "4M") leave room for all 12 months on a phone
+            const axisFormat = new Intl.NumberFormat(language === 'en' ? 'en-US' : 'id-ID', { notation: 'compact', maximumFractionDigits: 3 });
+            const gridLevels = [1, 0.75, 0.5, 0.25, 0].map((ratio) => ({
+              label: axisFormat.format(chartMaxVal * ratio),
+              percent: ratio * 100,
+            }));
 
             return (
-              <div className="w-full min-w-0 space-y-1">
-                {/* Mobile scroll hint */}
-                <div className="sm:hidden text-center text-[10px] text-stone-400 dark:text-stone-500 font-medium pb-1 flex items-center justify-center gap-1">
-                  <span>{language === 'en' ? '← Swipe horizontally to view 12 months →' : '← Geser horizontal untuk melihat 12 bulan →'}</span>
+              <div className="relative w-full min-w-0">
+                {/* Horizontal guide lines: same top/bottom as the bar area, so values line up */}
+                <div className="absolute inset-x-0 top-16 bottom-8 pointer-events-none">
+                  {gridLevels.map((lvl) => (
+                    <div key={lvl.percent} className="absolute inset-x-0 translate-y-1/2 flex items-center gap-2" style={{ bottom: `${lvl.percent}%` }}>
+                      <span className="text-[9px] sm:text-[10px] text-stone-300 dark:text-stone-600 font-medium w-10 sm:w-12 shrink-0 text-right whitespace-nowrap">
+                        {lvl.label}
+                      </span>
+                      <div className={`w-full border-b ${lvl.percent === 0 ? '' : 'border-dashed'} border-stone-200/60 dark:border-stone-800`}></div>
+                    </div>
+                  ))}
                 </div>
-                <div className="w-full overflow-x-auto pb-2 scrollbar-none">
-                  <div className="min-w-[480px] sm:min-w-0 relative">
-                    {/* Horizontal Background Guide Lines */}
-                    <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-8 pt-12">
-                      {gridLevels.map((lvl, gIdx) => (
-                        <div key={gIdx} className="w-full flex items-center gap-2">
-                          <span className="text-[9px] sm:text-[10px] text-stone-300 dark:text-stone-600 font-medium w-14 sm:w-16 shrink-0 text-right">
-                            {lvl.label}
-                          </span>
-                          <div className="w-full border-b border-dashed border-stone-200/60 dark:border-stone-800"></div>
-                        </div>
-                      ))}
-                      <div className="w-full flex items-center gap-2">
-                        <span className="text-[9px] sm:text-[10px] text-stone-300 dark:text-stone-600 font-medium w-14 sm:w-16 shrink-0 text-right">Rp 0</span>
-                        <div className="w-full border-b border-stone-200 dark:border-stone-800"></div>
-                      </div>
-                    </div>
 
-                    {/* Responsive Bars Plot Area (Taller & spacious) */}
-                    <div className="h-64 sm:h-80 lg:h-[320px] pl-15 sm:pl-18 flex items-end gap-1 sm:gap-2.5 pt-16 pb-8">
-                      {chartData.map((item: any, idx: number) => {
-                        const masukPct = Math.max(3, Math.min(100, Math.round((item.pemasukan / chartMaxVal) * 100)));
-                        const keluarPct = Math.max(3, Math.min(100, Math.round((item.pengeluaran / chartMaxVal) * 100)));
-                        const isCurrentMonth = item.monthNum === currentMonth;
+                {/* Responsive Bars Plot Area (Taller & spacious) */}
+                <div className="h-64 sm:h-80 lg:h-[320px] pl-12 sm:pl-14 flex items-end gap-0.5 sm:gap-2.5 pt-16 pb-8">
+                  {chartData.map((item: any, idx: number) => {
+                    const masukPct = Math.max(3, Math.min(100, Math.round((item.pemasukan / chartMaxVal) * 100)));
+                    const keluarPct = Math.max(3, Math.min(100, Math.round((item.pengeluaran / chartMaxVal) * 100)));
+                    const isCurrentMonth = item.monthNum === currentMonth;
+                    // Near an edge the tooltip opens inwards, otherwise the card cuts it off
+                    const edge = idx < 3 ? 'left' : idx >= chartData.length - 4 ? 'right' : 'center';
+                    const tooltipPosition = { left: 'left-0', right: 'right-0', center: 'left-1/2 -translate-x-1/2' }[edge];
+                    const arrowPosition = { left: 'left-3', right: 'right-3', center: 'left-1/2 -translate-x-1/2' }[edge];
 
-                        return (
-                          <div
-                            key={idx}
-                            className={`flex-1 flex flex-col items-center justify-end h-full relative group rounded-xl p-1 transition-all ${
-                              isCurrentMonth ? 'bg-orange-50/50 dark:bg-orange-950/20 border border-orange-200/60 dark:border-orange-800/60' : 'hover:bg-stone-50/80 dark:hover:bg-stone-800/50'
-                            }`}
-                          >
-                            {/* Tooltip positioned safely above without clipping */}
-                            <div className="absolute -top-16 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col bg-stone-900/95 dark:bg-stone-900 backdrop-blur-md text-[11px] text-white py-2 px-3 rounded-xl shadow-2xl z-30 pointer-events-none border border-stone-700/60 min-w-[135px]">
-                              <div className="font-extrabold text-stone-200 border-b border-stone-800 pb-1 mb-1 flex items-center justify-between gap-2">
-                                <span>{item.month} {currentYear}</span>
-                                {isCurrentMonth && <span className="text-[10px] text-orange-400 font-bold">(Bulan Ini)</span>}
-                              </div>
-                              <div className="flex items-center justify-between text-emerald-400 font-bold">
-                                <span>Masuk:</span>
-                                <span>+{formatRupiah(item.pemasukan)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-rose-400 font-bold">
-                                <span>Keluar:</span>
-                                <span>-{formatRupiah(item.pengeluaran)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-stone-300 font-semibold border-t border-stone-800 pt-1 mt-1 text-[10px]">
-                                <span>{item.published ? 'Saldo Kas:' : 'Saldo (Draft):'}</span>
-                                <span>{formatRupiah(item.saldo)}</span>
-                              </div>
-                              {/* Little Down Arrow */}
-                              <div className="w-2 h-2 bg-stone-900/95 rotate-45 absolute -bottom-1 left-1/2 -translate-x-1/2 border-r border-b border-stone-700/60"></div>
-                            </div>
-
-                            {/* Dual Bars Container */}
-                            <div className="w-full h-full flex items-end justify-center gap-1 sm:gap-1.5">
-                              {/* Pemasukan (Hijau) */}
-                              <div
-                                className="w-1/2 max-w-[18px] bg-emerald-500 hover:bg-emerald-600 rounded-t-md transition-all shadow-xs"
-                                style={{ height: `${masukPct}%` }}
-                                title={`${item.month} Masuk: ${formatRupiah(item.pemasukan)}`}
-                              ></div>
-                              {/* Pengeluaran (Merah) */}
-                              <div
-                                className="w-1/2 max-w-[18px] bg-rose-500 hover:bg-rose-600 rounded-t-md transition-all shadow-xs"
-                                style={{ height: `${keluarPct}%` }}
-                                title={`${item.month} Keluar: ${formatRupiah(item.pengeluaran)}`}
-                              ></div>
-                            </div>
-
-                            {/* Month Label */}
-                            <span className={`text-[10px] sm:text-xs font-bold mt-2 truncate ${
-                              isCurrentMonth ? 'text-orange-600 dark:text-orange-400 font-black' : 'text-stone-500 dark:text-stone-400'
-                            }`}>
-                              {item.month}
-                            </span>
+                    return (
+                      <div
+                        key={idx}
+                        className={`flex-1 h-full min-w-0 relative group rounded-t-xl px-px sm:px-1 transition-all ${
+                          isCurrentMonth ? 'bg-orange-50/50 dark:bg-orange-950/20 ring-1 ring-inset ring-orange-200/60 dark:ring-orange-800/60' : 'hover:bg-stone-50/80 dark:hover:bg-stone-800/50'
+                        }`}
+                      >
+                        {/* Tooltip positioned safely above without clipping */}
+                        <div className={`absolute -top-16 ${tooltipPosition} w-max whitespace-nowrap hidden group-hover:flex flex-col gap-0.5 bg-stone-900/95 dark:bg-stone-900 backdrop-blur-md text-[11px] text-white py-2 px-3 rounded-xl shadow-2xl z-30 pointer-events-none border border-stone-700/60 min-w-[135px]`}>
+                          <div className="font-extrabold text-stone-200 border-b border-stone-800 pb-1 mb-1 flex items-center justify-between gap-2">
+                            <span>{item.month} {currentYear}</span>
+                            {isCurrentMonth && <span className="text-[10px] text-orange-400 font-bold">(Bulan Ini)</span>}
                           </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                          <div className="flex items-center justify-between gap-3 text-emerald-400 font-bold">
+                            <span>Masuk:</span>
+                            <span>+{formatRupiah(item.pemasukan)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 text-rose-400 font-bold">
+                            <span>Keluar:</span>
+                            <span>-{formatRupiah(item.pengeluaran)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 text-stone-300 font-semibold border-t border-stone-800 pt-1 mt-1 text-[10px]">
+                            <span>{item.published ? 'Saldo Kas:' : 'Saldo (Draft):'}</span>
+                            <span>{formatRupiah(item.saldo)}</span>
+                          </div>
+                          {/* Little Down Arrow */}
+                          <div className={`w-2 h-2 bg-stone-900/95 rotate-45 absolute -bottom-1 ${arrowPosition} border-r border-b border-stone-700/60`}></div>
+                        </div>
+
+                        {/* Dual Bars Container */}
+                        <div className="w-full h-full flex items-end justify-center gap-px sm:gap-1.5">
+                          {/* Pemasukan (Hijau) */}
+                          <div
+                            className="w-1/2 max-w-[18px] bg-emerald-500 hover:bg-emerald-600 rounded-t-md transition-all shadow-xs"
+                            style={{ height: `${masukPct}%` }}
+                            title={`${item.month} Masuk: ${formatRupiah(item.pemasukan)}`}
+                          ></div>
+                          {/* Pengeluaran (Merah) */}
+                          <div
+                            className="w-1/2 max-w-[18px] bg-rose-500 hover:bg-rose-600 rounded-t-md transition-all shadow-xs"
+                            style={{ height: `${keluarPct}%` }}
+                            title={`${item.month} Keluar: ${formatRupiah(item.pengeluaran)}`}
+                          ></div>
+                        </div>
+
+                        {/* Month Label */}
+                        <span className={`absolute top-full inset-x-0 mt-1.5 flex justify-center text-[8px] min-[360px]:text-[9px] sm:text-xs tracking-tighter sm:tracking-normal font-bold ${
+                          isCurrentMonth ? 'text-orange-600 dark:text-orange-400 font-black' : 'text-stone-500 dark:text-stone-400'
+                        }`}>
+                          {item.month}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
