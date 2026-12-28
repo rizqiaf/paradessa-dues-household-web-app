@@ -1,12 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import path from 'path';
 import fs from 'fs';
 import { importExcelWorkbook } from '@/lib/importer';
 
 export const dynamic = 'force-dynamic';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const contentType = request.headers.get('content-type') || '';
     let buffer: Buffer | null = null;
 

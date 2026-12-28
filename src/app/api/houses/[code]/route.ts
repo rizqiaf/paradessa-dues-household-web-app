@@ -1,11 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
 import { normalizeHouseCode, formatRupiah, formatTanggal, formatBulanTahun } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request, { params }: { params: { code: string } }) {
+export async function GET(request: NextRequest, { params }: { params: { code: string } }) {
   try {
+    const auth = await requireUser(request);
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const code = normalizeHouseCode(params.code);
 
@@ -117,8 +121,11 @@ export async function GET(request: Request, { params }: { params: { code: string
   }
 }
 
-export async function PUT(request: Request, { params }: { params: { code: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: { code: string } }) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const code = normalizeHouseCode(params.code);
     const body = await request.json();

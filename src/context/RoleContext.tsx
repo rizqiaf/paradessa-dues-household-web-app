@@ -24,7 +24,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<UserAccount | null>(null);
   const [loading, setLoading] = useState(true);
-  const [role, setRoleState] = useState<UserRole>('admin');
+  const [role, setRoleState] = useState<UserRole>('warga');
   const [selectedHouseCode, setSelectedHouseCodeState] = useState<string>('A1');
 
   useEffect(() => {
@@ -43,6 +43,10 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         setUser(null);
+        // Expired or forged cookie: clear it, otherwise the middleware keeps letting it through
+        if (res.status === 401 && window.location.pathname !== '/login') {
+          await logout();
+        }
       }
     } catch {
       setUser(null);

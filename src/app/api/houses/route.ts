@@ -1,11 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
 import { getHouseBlock, normalizeHouseCode } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const auth = await requireUser(request);
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const houses = (await db.prepare('SELECT * FROM houses ORDER BY block ASC, length(code) ASC, code ASC').all()) as any[];
 
@@ -64,8 +68,11 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const body = await request.json();
     const { code, status = 'dihuni', handover_date, is_merged = false, merged_with, notes, resident_name, phone } = body;

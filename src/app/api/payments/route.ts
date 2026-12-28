@@ -1,11 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
 import { calculateAutoAllocation, getNextYearMonth } from '@/lib/allocation';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
+    const auth = await requireUser(request);
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const { searchParams } = new URL(request.url);
     const houseCode = searchParams.get('house_code');
@@ -50,8 +54,11 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const body = await request.json();
     const {

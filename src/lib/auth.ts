@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { NextRequest, NextResponse } from 'next/server';
 import { getDb, DatabaseClient } from './db';
 import { UserAccount } from './types';
 
@@ -74,6 +75,25 @@ export async function getSessionUser(token: string, db: DatabaseClient = getDb()
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
+}
+
+/**
+ * API route guard. The middleware only checks that the cookie exists, so every
+ * route handler must call this. Returns the user, or the error response to send.
+ */
+export async function requireUser(
+  req: NextRequest,
+  role?: 'admin',
+  db: DatabaseClient = getDb()
+): Promise<UserAccount | NextResponse> {
+  const user = await getSessionUser(req.cookies.get('paradessa_session')?.value ?? '', db);
+  if (!user) {
+    return NextResponse.json({ success: false, error: 'Sesi tidak valid. Silakan login kembali.' }, { status: 401 });
+  }
+  if (role === 'admin' && user.role !== 'admin') {
+    return NextResponse.json({ success: false, error: 'Akses ditolak. Fitur ini hanya untuk Bendahara/Admin.' }, { status: 403 });
+  }
+  return user;
 }
 
 /**

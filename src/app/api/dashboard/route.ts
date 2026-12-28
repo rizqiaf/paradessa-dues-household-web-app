@@ -1,12 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { getMonthLedger, getYearLedgerSummary, getAllLedgerRawItems, getInitialOpeningBalance } from '@/lib/ledger';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
+    const auth = await requireUser(request);
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const { searchParams } = new URL(request.url);
     const now = new Date();

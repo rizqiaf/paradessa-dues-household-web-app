@@ -1,10 +1,14 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const auth = await requireUser(request);
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const advances = (await db.prepare('SELECT * FROM advances ORDER BY date DESC').all()) as any[];
     const settlements = (await db.prepare('SELECT * FROM advance_settlements ORDER BY date DESC').all()) as any[];
@@ -26,8 +30,11 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const body = await request.json();
     const { action = 'create', resident_name, house_code, description, amount, date, advance_id, settlement_type, due_year_month, note } = body;

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, recordAuditLog } from '@/lib/db';
-import { getSessionUser, hashPassword } from '@/lib/auth';
+import { requireUser, hashPassword } from '@/lib/auth';
 import { normalizeHouseCode } from '@/lib/format';
 
 export async function PUT(
@@ -9,15 +9,8 @@ export async function PUT(
 ) {
   try {
     const db = getDb();
-    const token = req.cookies.get('paradessa_session')?.value;
-    const currentUser = token ? await getSessionUser(token, db) : null;
-
-    if (!currentUser || currentUser.role !== 'admin') {
-      return NextResponse.json(
-        { success: false, error: 'Akses ditolak. Fitur ini hanya untuk Bendahara/Admin.' },
-        { status: 403 }
-      );
-    }
+    const currentUser = await requireUser(req, 'admin', db);
+    if (currentUser instanceof NextResponse) return currentUser;
 
     const userId = params.id;
     const existing = (await db.prepare('SELECT * FROM users WHERE id = ?').get(userId)) as any;
@@ -93,15 +86,8 @@ export async function DELETE(
 ) {
   try {
     const db = getDb();
-    const token = req.cookies.get('paradessa_session')?.value;
-    const currentUser = token ? await getSessionUser(token, db) : null;
-
-    if (!currentUser || currentUser.role !== 'admin') {
-      return NextResponse.json(
-        { success: false, error: 'Akses ditolak. Fitur ini hanya untuk Bendahara/Admin.' },
-        { status: 403 }
-      );
-    }
+    const currentUser = await requireUser(req, 'admin', db);
+    if (currentUser instanceof NextResponse) return currentUser;
 
     const userId = params.id;
     if (userId === currentUser.id) {

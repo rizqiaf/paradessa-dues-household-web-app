@@ -1,10 +1,14 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const settings = await db.prepare('SELECT * FROM settings').all();
     const feeComponents = await db.prepare('SELECT * FROM fee_components ORDER BY effective_from DESC, name ASC').all();
@@ -23,8 +27,11 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const auth = await requireUser(request, 'admin');
+    if (auth instanceof NextResponse) return auth;
+
     const db = getDb();
     const body = await request.json();
     const { action, key, value, description, component_id, name, amount, effective_from } = body;
