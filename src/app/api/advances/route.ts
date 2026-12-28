@@ -73,6 +73,13 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: `Nominal pelunasan (${amount}) melebihi sisa talangan (${adv.balance})` }, { status: 400 });
       }
 
+      if (settlement_type === 'cash') {
+        const lock = await db.prepare("SELECT 1 FROM month_locks WHERE year_month = ? AND status = 'terkunci'").get(txDate.slice(0, 7));
+        if (lock) {
+          return NextResponse.json({ success: false, error: `Bulan ${txDate.slice(0, 7)} sudah dipublikasikan. Batalkan publikasi terlebih dahulu.` }, { status: 403 });
+        }
+      }
+
       const settleId = `SETTLE-${Date.now()}`;
       const newSettled = adv.settled_amount + amount;
       const newBalance = adv.total_amount - newSettled;

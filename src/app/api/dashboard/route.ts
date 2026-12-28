@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getDb } from '@/lib/db';
-import { getMonthLedger, getYearLedgerSummary, getAllLedgerRawItems, getInitialOpeningBalance } from '@/lib/ledger';
+import { getMonthLedger, getYearLedgerSummary, getAllLedgerRawItems, getInitialOpeningBalance, getPublishedBalance } from '@/lib/ledger';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
       initialBalObj.balance
     );
 
-    const currentBalance = currentMonthLedger.closing_balance;
+    const published = await getPublishedBalance(db, allRawItems, initialBalObj.balance);
 
     // Transaction counts and last transaction in this month
     const masukTxs = currentMonthLedger.items.filter((t) => t.type === 'masuk');
@@ -141,16 +141,19 @@ export async function GET(request: NextRequest) {
       pemasukan: m.pemasukan,
       pengeluaran: m.pengeluaran,
       saldo: m.closing_balance,
+      published: m.status === 'terkunci',
     }));
 
     return NextResponse.json({
       success: true,
-      currentBalance,
+      currentBalance: published.balance,
+      publishedThrough: published.through,
       thisMonth: {
         year,
         month,
         yearMonth,
         monthName: currentMonthLedger.month_name,
+        published: currentMonthLedger.status === 'terkunci',
         pemasukan: currentMonthLedger.total_masuk,
         pengeluaran: currentMonthLedger.total_keluar,
         pemasukanCount: masukTxs.length,

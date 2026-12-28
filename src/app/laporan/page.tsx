@@ -184,7 +184,7 @@ export default function LaporanBulananPage() {
                 className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs transition-colors"
               >
                 <Unlock className="w-4 h-4 text-amber-700" />
-                <span className="truncate">Buka Kunci</span>
+                <span className="truncate">Batalkan Publikasi</span>
               </button>
             ) : (
               <button

@@ -121,6 +121,7 @@ export default function DashboardPage() {
 
   const thisMonth = data?.thisMonth || {};
   const currentBalance = data?.currentBalance || 0;
+  const draftSuffix = data?.thisMonth?.published === false ? ' (Draft)' : '';
   const collectionRate = thisMonth.collectionRate || { billed: 0, paid: 0, percentage: 0 };
   const arrears = data?.arrears || [];
   const chartData = data?.chartData || [];
@@ -203,15 +204,17 @@ export default function DashboardPage() {
             {formatRupiah(currentBalance)}
           </div>
           <div className="mt-2 text-xs text-stone-500 dark:text-stone-400 flex items-center justify-between gap-1.5 font-medium">
-            <span className="text-stone-400 dark:text-stone-500">{t('dash.opening')}:</span>
-            <span className="font-bold text-stone-700 dark:text-stone-300">{formatRupiah(thisMonth.saldoAwal)}</span>
+            <span className="text-stone-400 dark:text-stone-500">{language === 'en' ? 'Published up to' : 'Dipublikasikan s/d'}:</span>
+            <span className="font-bold text-stone-700 dark:text-stone-300">
+              {data?.publishedThrough ? formatBulanTahun(data.publishedThrough) : (language === 'en' ? 'None yet' : 'Belum ada')}
+            </span>
           </div>
         </div>
 
         {/* This Month's Income */}
         <div className="bg-white dark:bg-[#161822] border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:border-emerald-200 dark:hover:border-emerald-800/60 transition-colors">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.income')} {thisMonth.monthName}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.income')} {thisMonth.monthName}{draftSuffix}</span>
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -232,7 +235,7 @@ export default function DashboardPage() {
         {/* This Month's Expenses */}
         <div className="bg-white dark:bg-[#161822] border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:border-rose-200 dark:hover:border-rose-800/60 transition-colors">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.expense')} {thisMonth.monthName}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.expense')} {thisMonth.monthName}{draftSuffix}</span>
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/70 dark:border-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-400">
               <TrendingDown className="w-4 h-4" />
             </div>
@@ -388,7 +391,7 @@ export default function DashboardPage() {
                                 <span>-{formatRupiah(item.pengeluaran)}</span>
                               </div>
                               <div className="flex items-center justify-between text-stone-300 font-semibold border-t border-stone-800 pt-1 mt-1 text-[10px]">
-                                <span>Saldo Kas:</span>
+                                <span>{item.published ? 'Saldo Kas:' : 'Saldo (Draft):'}</span>
                                 <span>{formatRupiah(item.saldo)}</span>
                               </div>
                               {/* Little Down Arrow */}

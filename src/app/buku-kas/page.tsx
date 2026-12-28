@@ -57,6 +57,8 @@ export default function BukuKasPage() {
   const [savedMessage, setSavedMessage] = useState('');
   const isLocked = ledgerData?.status === 'terkunci';
   const canEdit = isAdmin && !isLocked;
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState('');
 
   // Available years
   const availableYears = [2025, 2026, 2027];
@@ -71,6 +73,7 @@ export default function BukuKasPage() {
 
   useEffect(() => {
     setSavedMessage('');
+    setPublishError('');
     fetchLedger();
   }, [viewMode, selectedYear, selectedMonth, filterType, filterCategory, filterHouse, searchQuery]);
 
@@ -104,6 +107,33 @@ export default function BukuKasPage() {
       // ignore
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTogglePublish = async () => {
+    const period = `${BULAN_INDONESIA[selectedMonth]} ${selectedYear}`;
+    const question = isLocked
+      ? `Batalkan publikasi ${period}? Transaksi bisa diubah lagi. Jika ini bulan terpublikasi terakhir, saldo di Beranda mundur ke bulan sebelumnya.`
+      : `Publikasikan ${period}? Saldo di Beranda dihitung sampai akhir ${period} dan transaksinya dikunci.`;
+    if (!window.confirm(question)) return;
+
+    setPublishing(true);
+    setPublishError('');
+    setSavedMessage('');
+    try {
+      const res = await fetch('/api/reports/monthly', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ year: selectedYear, month: selectedMonth, action: isLocked ? 'unlock' : 'publish' }),
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      setSavedMessage(json.message);
+      await fetchLedger();
+    } catch (err: any) {
+      setPublishError(err.message);
+    } finally {
+      setPublishing(false);
     }
   };
 
@@ -232,13 +262,29 @@ export default function BukuKasPage() {
               {ledgerData?.status === 'terkunci' ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
                   <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Terkunci</span>
+                  <span>Dipublikasikan</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 border border-stone-200 text-stone-600 text-xs font-bold">
                   <Unlock className="w-3.5 h-3.5 text-stone-500" />
                   <span>Draft</span>
                 </span>
+              )}
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleTogglePublish}
+                  disabled={loading || publishing}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border shadow-xs transition-colors cursor-pointer disabled:opacity-60 ${
+                    isLocked
+                      ? 'bg-white hover:bg-stone-50 border-stone-200 text-stone-700'
+                      : 'bg-orange-600 hover:bg-orange-700 border-orange-600 text-white'
+                  }`}
+                >
+                  {isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                  <span>{isLocked ? 'Batalkan Publikasi' : 'Publikasikan'}</span>
+                </button>
               )}
 
               <button
@@ -304,8 +350,14 @@ export default function BukuKasPage() {
       )}
       {viewMode === 'month' && isAdmin && isLocked && (
         <p className="text-xs text-stone-500">
-          Bulan ini terkunci. Buka kunci di menu Pengaturan untuk mengubah transaksi.
+          Bulan ini sudah dipublikasikan. Batalkan publikasi untuk mengubah transaksi.
         </p>
+      )}
+
+      {viewMode === 'month' && publishError && (
+        <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+          {publishError}
+        </div>
       )}
 
       {/* Filter Toolbar (Category, House, Type, Search) */}
@@ -583,7 +635,7 @@ export default function BukuKasPage() {
                       <td className="px-4 py-3.5 text-center">
                         {m.status === 'terkunci' ? (
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                            Terkunci
+                            Dipublikasikan
                           </span>
                         ) : (
                           <span className="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-500 text-[10px] font-bold">

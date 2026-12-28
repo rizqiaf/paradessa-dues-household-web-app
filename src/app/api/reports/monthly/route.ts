@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { year, month, action = 'publish', notes } = body;
 
-    if (!year || !month) {
+    if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) {
       return NextResponse.json({ success: false, error: 'Tahun dan bulan wajib diisi' }, { status: 400 });
     }
 

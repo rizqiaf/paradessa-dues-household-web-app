@@ -167,6 +167,24 @@ export async function calculateOpeningBalanceForMonth(
 }
 
 /**
+ * The official balance: end of the latest published (locked) month. Later months are
+ * still drafts and do not count. Earlier drafts do, because the balance is continuous.
+ */
+export async function getPublishedBalance(
+  db: DatabaseClient,
+  allItems: Array<RawLedgerItem>,
+  initialBalance: number
+): Promise<{ balance: number; through: string | null }> {
+  const row = (await db.prepare("SELECT max(year_month) as through FROM month_locks WHERE status = 'terkunci'").get()) as any;
+  const through: string | null = row?.through || null;
+  let balance = initialBalance;
+  for (const item of allItems) {
+    if (through && item.date.slice(0, 7) <= through) balance += item.masuk - item.keluar;
+  }
+  return { balance, through };
+}
+
+/**
  * Returns dynamic ledger summary for a specific year and month (e.g. 2026, 9)
  */
 export async function getMonthLedger(
