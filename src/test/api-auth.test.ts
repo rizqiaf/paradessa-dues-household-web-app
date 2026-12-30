@@ -53,7 +53,8 @@ describe('API route authorization', () => {
 
   it.each(routes)('%s limits residents to reading', async (route) => {
     for (const method of await handlers(route)) {
-      const adminOnly = method !== 'GET' || ADMIN_ONLY_READS.includes(route);
+      // the presence heartbeat is the one write every logged-in user may make (their own row)
+      const adminOnly = route !== 'presence' && (method !== 'GET' || ADMIN_ONLY_READS.includes(route));
       const status = await call(route, method, wargaToken);
       if (adminOnly) expect(status, method).toBe(403);
       else expect([401, 403], method).not.toContain(status);

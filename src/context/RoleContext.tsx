@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserRole, UserAccount } from '@/lib/types';
+import { PING_INTERVAL_MS } from '@/lib/presence-config';
 
 interface RoleContextType {
   user: UserAccount | null;
@@ -30,6 +31,23 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     fetchCurrentUser();
   }, []);
+
+  // Online status: report in while the tab is visible
+  useEffect(() => {
+    if (!user?.id) return;
+    const ping = () => {
+      if (document.visibilityState === 'visible') {
+        fetch('/api/presence', { method: 'POST' }).catch(() => {});
+      }
+    };
+    ping();
+    const timer = setInterval(ping, PING_INTERVAL_MS);
+    document.addEventListener('visibilitychange', ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', ping);
+    };
+  }, [user?.id]);
 
   const fetchCurrentUser = async () => {
     try {

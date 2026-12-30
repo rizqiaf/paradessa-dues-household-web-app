@@ -60,10 +60,13 @@ export default function PenggunaPage() {
   useEffect(() => {
     fetchUsers();
     fetchHouses();
+    // Keep online status current without flashing the loading state
+    const timer = setInterval(() => fetchUsers(true), 30_000);
+    return () => clearInterval(timer);
   }, []);
 
-  const fetchUsers = async () => {
-    setLoading(true);
+  const fetchUsers = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch('/api/users');
       const json = await res.json();
@@ -200,6 +203,8 @@ export default function PenggunaPage() {
     return matchSearch && matchRole;
   });
 
+  const onlineCount = users.filter((u) => u.online).length;
+
   if (!isAdmin) {
     return (
       <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-4">
@@ -277,6 +282,11 @@ export default function PenggunaPage() {
         </select>
       </div>
 
+      <div className="flex items-center gap-2 text-xs font-bold text-stone-700" aria-live="polite">
+        <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+        <span>{onlineCount} pengguna sedang online</span>
+      </div>
+
       {/* Users Table */}
       <div className="bg-white border border-stone-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
@@ -312,6 +322,16 @@ export default function PenggunaPage() {
                     <tr key={u.id} className="hover:bg-stone-50/80 transition-colors">
                       <td className="px-4 py-3">
                         <div className="font-extrabold text-stone-900">{u.name}</div>
+                        <div className={`flex items-center gap-1.5 text-[10px] font-bold ${u.online ? 'text-emerald-600' : 'text-stone-400'}`}>
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${u.online ? 'bg-emerald-500' : 'bg-stone-300'}`} aria-hidden="true"></span>
+                          <span>
+                            {u.online
+                              ? 'Online'
+                              : u.last_seen_at
+                                ? `Terakhir dilihat ${new Date(u.last_seen_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`
+                                : 'Offline'}
+                          </span>
+                        </div>
                         {isCurrent && (
                           <span className="text-[10px] text-orange-600 font-bold">
                             (Akun Anda Saat Ini)

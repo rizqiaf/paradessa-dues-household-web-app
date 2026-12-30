@@ -22,6 +22,7 @@ Sistem dilengkapi dengan autentikasi berbasis peran (*role-based access control*
 
 > **Tips Keamanan:**
 > - Pengurus/Bendahara dapat menambahkan akun warga baru atau mengubah kata sandi melalui menu **Menu Lainnya > Pengguna** (`/pengguna`).
+> - Halaman **Pengguna** juga menampilkan siapa yang sedang **Online** (tab aplikasi terbuka dalam ±2 menit terakhir) atau kapan terakhir dilihat. Hanya Bendahara yang dapat melihatnya.
 > - Field username saat login bersifat fleksibel: dapat diisi dengan **Username**, **Nomor WhatsApp**, maupun **Alamat Email** yang terdaftar.
 
 ---

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { destroySession } from '@/lib/auth';
+import { destroySession, getSessionUser } from '@/lib/auth';
+import { markLoggedOut } from '@/lib/presence';
 
 export async function POST(req: NextRequest) {
   try {
@@ -8,6 +9,13 @@ export async function POST(req: NextRequest) {
     const token = req.cookies.get('paradessa_session')?.value;
 
     if (token) {
+      // Best effort: a presence failure must never block logout
+      try {
+        const user = await getSessionUser(token, db);
+        if (user) await markLoggedOut(user.id, db);
+      } catch (err) {
+        console.error('Failed to mark user offline:', err);
+      }
       await destroySession(token, db);
     }
 

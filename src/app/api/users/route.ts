@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb, recordAuditLog } from '@/lib/db';
 import { requireUser, hashPassword, seedDefaultUsers } from '@/lib/auth';
 import { normalizeHouseCode } from '@/lib/format';
+import { getPresence } from '@/lib/presence';
 
 export async function GET(req: NextRequest) {
   try {
@@ -17,9 +18,12 @@ export async function GET(req: NextRequest) {
       ORDER BY role ASC, house_code ASC, username ASC
     `).all()) as any[];
 
+    const presence = await getPresence(db);
     const users = rows.map((u: any) => ({
       ...u,
       is_active: Boolean(u.is_active),
+      last_seen_at: presence.get(u.id)?.last_seen_at ?? null,
+      online: Boolean(u.is_active) && (presence.get(u.id)?.online ?? false),
     }));
 
     return NextResponse.json({
