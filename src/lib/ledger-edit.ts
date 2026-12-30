@@ -1,7 +1,7 @@
 import { DatabaseClient, getDb, recordAuditLog } from './db';
 import { calculateAutoAllocation } from './allocation';
 import { FEE_PACKAGES } from './house-fees';
-import { applyAllocations, billMonthsAt, getOpenDuesFrom, getSubscriptions, reversePaymentPostings, YEAR_MONTH } from './dues-posting';
+import { applyAllocations, billMonthsAt, releaseUnbackedPaid, getOpenDuesFrom, getSubscriptions, reversePaymentPostings, YEAR_MONTH } from './dues-posting';
 import { normalizeHouseCode } from './format';
 import { LedgerItem } from './types';
 
@@ -172,6 +172,7 @@ export async function updateLedgerEntry(
         const startMonth: string = marked?.[0] ?? before.months[0] ?? date.slice(0, 7);
 
         await reversePaymentPostings(tx, id);
+        if (marked) await releaseUnbackedPaid(tx, houseCode, marked);
         const subscriptions = fee !== null
           ? await billMonthsAt(tx, { id: house.id, code: houseCode }, marked!, fee)
           : await getSubscriptions(tx, houseCode);

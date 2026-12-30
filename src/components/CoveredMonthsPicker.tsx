@@ -29,7 +29,9 @@ export default function CoveredMonthsPicker({ paymentId, houseCode, initialYear,
         if (!house) return;
         const full = house.months.filter((m: any) => {
           const own = m.allocations.filter((a: any) => a.payment_id === paymentId).reduce((s: number, a: any) => s + a.amount, 0);
-          return m.status === 'lunas' && m.totalPaid - own >= m.totalDue;
+          // Paid with no payment behind it (from the sheet) can still take this one
+          const others = m.allocations.some((a: any) => a.payment_id !== paymentId);
+          return others && m.status === 'lunas' && m.totalPaid - own >= m.totalDue;
         });
         setPaidByOthers(new Set<string>(full.map((m: any) => m.year_month)));
       })

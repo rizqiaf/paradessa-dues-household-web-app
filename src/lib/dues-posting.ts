@@ -134,6 +134,20 @@ export async function applyAllocations(
   }
 }
 
+/**
+ * A month can be recorded as paid with no payment behind it (loaded from the treasurer's sheet).
+ * Clear that so a payment marked on the month takes its place instead of counting as a second one.
+ */
+export async function releaseUnbackedPaid(db: DatabaseClient, houseCode: string, months: string[]): Promise<void> {
+  for (const month of months) {
+    await db.prepare(`
+      UPDATE dues SET paid_amount = 0, status = 'belum bayar', updated_at = datetime('now')
+      WHERE house_code = ? AND year_month = ?
+        AND NOT EXISTS (SELECT 1 FROM payment_allocations a WHERE a.house_code = dues.house_code AND a.year_month = dues.year_month)
+    `).run(houseCode, month);
+  }
+}
+
 /** Undo everything a payment posted: dues, allocations and house credit. */
 export async function reversePaymentPostings(db: DatabaseClient, paymentId: string): Promise<void> {
   const allocations = (await db.prepare('SELECT * FROM payment_allocations WHERE payment_id = ?').all(paymentId)) as any[];
@@ -182,7 +196,12 @@ export async function getOpenDuesFrom(
   let month = startMonth;
   for (let i = 0; i < 36; i++) {
     let importedCredit: number = imported.find((r) => r.year_month === month)?.paid || 0;
-    for (const item of generateMonthComponents(month, subscriptions)) {
+    const expected = generateMonthComponents(month, subscriptions);
+    // A month already billed keeps what it was billed, even if the house's fee changed since
+    const billedOnly = dues
+      .filter((d) => d.year_month === month && !expected.some((e) => e.component_name === d.component_name))
+      .map((d) => ({ year_month: month, component_name: d.component_name, amount: d.amount }));
+    for (const item of [...expected, ...billedOnly]) {
       const due = dues.find((d) => d.year_month === month && d.component_name === item.component_name);
       const amount: number = due ? due.amount : item.amount;
       const paid: number = due ? due.paid_amount : 0;

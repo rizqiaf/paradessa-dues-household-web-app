@@ -198,6 +198,39 @@ describe('choosing what counts as a full month', () => {
   });
 });
 
+describe('a month recorded as paid with no payment behind it', () => {
+  const sheetPaid = () => run(`INSERT INTO dues (id, house_id, house_code, year_month, component_id, component_name, amount, paid_amount, status, created_at, updated_at)
+    VALUES ('S', 'H-A1', 'A1', '2025-12', 'GEN', 'Pokok', 50000, 50000, 'lunas', 'x', 'x')`);
+
+  it('takes a payment marked on it without counting twice', async () => {
+    const id = await pay('A1', 120000);
+    await sheetPaid();
+    expect((await edit('payment', id, { months: ['2025-12'] })).status).toBe(200);
+    expect(await paidByMonth('A1')).toEqual({ '2025-12': 120000 });
+  });
+
+  it('keeps the amount it was billed after the house fee drops', async () => {
+    const id = await pay('A1', 150000);
+    await sheetPaid();
+    await run(`INSERT INTO dues (id, house_id, house_code, year_month, component_id, component_name, amount, paid_amount, status, created_at, updated_at)
+      VALUES ('S2', 'H-A1', 'A1', '2025-12', 'GEN', 'Sampah', 50000, 50000, 'lunas', 'x', 'x')`);
+    await run(`INSERT OR IGNORE INTO fee_components (id, name, amount, effective_from) VALUES ('FC-POKOK','Pokok',50000,'2025-01-01')`);
+    await run(`INSERT INTO house_subscriptions (id, house_id, house_code, component_id, component_name, effective_from) VALUES ('SUB', 'H-A1', 'A1', 'FC-POKOK', 'Pokok', '2026-01-01')`);
+    expect((await edit('payment', id, { months: ['2025-12'] })).status).toBe(200);
+    await run('DELETE FROM house_subscriptions');
+    expect(await paidByMonth('A1')).toEqual({ '2025-12': 100000 });
+    expect(await all('SELECT sum(amount) as credit FROM house_credits')).toEqual([{ credit: 50000 }]);
+  });
+
+  it('is left alone when another payment covers it', async () => {
+    const first = await pay('A1', 120000, '2026-03-10', '2025-12');
+    const second = await pay('A1', 120000);
+    expect((await edit('payment', second, { months: ['2025-12'] })).status).toBe(400);
+    expect(await paidByMonth('A1')).toEqual({ '2025-12': 120000, '2026-03': 120000 });
+    expect(first).toBeTruthy();
+  });
+});
+
 describe('editing other entries', () => {
   it('updates an expense and the running balance', async () => {
     await run(`INSERT INTO expenses (id, expense_number, date, category, description, amount, created_at, updated_at)
