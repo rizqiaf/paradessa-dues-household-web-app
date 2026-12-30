@@ -199,9 +199,10 @@ export default function RekapIuranPage() {
 
       {/* The Matrix Table */}
       <div className="bg-white border border-stone-200/80 rounded-2xl shadow-[0_1px_4px_rgba(0,0,0,0.03)] overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* The table scrolls in its own box so the header can stay put while it also scrolls sideways */}
+        <div className="overflow-auto max-h-[calc(100dvh-12rem)] lg:max-h-[calc(100dvh-7rem)]">
           <table className="w-full text-xs text-left">
-            <thead className="bg-stone-50 text-stone-600 uppercase tracking-wider text-[10px] border-b border-stone-200">
+            <thead className="sticky top-0 z-20 bg-stone-50 text-stone-600 uppercase tracking-wider text-[10px] border-b border-stone-200">
               <tr>
                 <th className="px-3.5 py-3 sticky left-0 z-10 bg-stone-50 shadow-r">{tr('Rumah', 'House')}</th>
                 <th className="px-3.5 py-3 min-w-[130px]">{tr('Penghuni', 'Occupant')}</th>
