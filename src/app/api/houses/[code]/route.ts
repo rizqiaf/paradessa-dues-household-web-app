@@ -121,6 +121,7 @@ export async function GET(request: NextRequest, { params }: { params: { code: st
   }
 }
 
+/** Edit a house and its current resident. Fields left out of the body keep their value. */
 export async function PUT(request: NextRequest, { params }: { params: { code: string } }) {
   try {
     const auth = await requireUser(request, 'admin');
@@ -129,20 +130,42 @@ export async function PUT(request: NextRequest, { params }: { params: { code: st
     const db = getDb();
     const code = normalizeHouseCode(params.code);
     const body = await request.json();
-    const { status, handover_date, is_merged, merged_with, notes } = body;
+    const house = (await db.prepare('SELECT * FROM houses WHERE code = ?').get(code)) as any;
+    if (!house) {
+      return NextResponse.json({ success: false, error: 'Rumah tidak ditemukan' }, { status: 404 });
+    }
+    // The same resident the house list shows
+    const resident = (await db.prepare('SELECT * FROM residents WHERE house_code = ? ORDER BY is_active DESC, start_date DESC LIMIT 1').get(code)) as any;
 
-    await db.prepare(`
-      UPDATE houses
-      SET status = coalesce(?, status),
-          handover_date = ?,
-          is_merged = coalesce(?, is_merged),
-          merged_with = ?,
-          notes = ?,
-          updated_at = datetime('now')
-      WHERE code = ?
-    `).run(status, handover_date || null, is_merged !== undefined ? (is_merged ? 1 : 0) : null, merged_with || null, notes || null, code);
+    const text = (key: string, current: string | null) =>
+      body[key] === undefined ? current : String(body[key] ?? '').trim() || null;
+    const status = text('status', house.status);
+    const handover = text('handover_date', house.handover_date);
+    const name = text('resident_name', resident?.name ?? null);
+    const phone = text('phone', resident?.phone ?? null);
 
-    await recordAuditLog('Bendahara', 'UPDATE', 'house', `H-${code}`, null, body, db);
+    const invalid = !['dihuni', 'kosong', 'kantor'].includes(status as string) ? 'Status rumah tidak valid'
+      : handover && !/^\d{4}-\d{2}-\d{2}$/.test(handover) ? 'Tanggal serah terima tidak valid'
+      : resident && !name ? 'Nama penghuni wajib diisi'
+      : null;
+    if (invalid) return NextResponse.json({ success: false, error: invalid }, { status: 400 });
+
+    await db.transaction(async (tx) => {
+      await tx.prepare(`UPDATE houses SET status = ?, handover_date = ?, updated_at = datetime('now') WHERE code = ?`)
+        .run(status, handover, code);
+      if (resident) {
+        await tx.prepare('UPDATE residents SET name = ?, phone = ? WHERE id = ?').run(name, phone, resident.id);
+      } else if (name) {
+        await tx.prepare(`
+          INSERT INTO residents (id, house_id, house_code, name, phone, start_date, is_active, created_at)
+          VALUES (?, ?, ?, ?, ?, coalesce(?, date('now')), 1, datetime('now'))
+        `).run(`R-${code}-${Date.now()}`, house.id, code, name, phone, handover);
+      }
+      await recordAuditLog(auth.name, 'UPDATE', 'house', house.id,
+        { status: house.status, handover_date: house.handover_date, resident_name: resident?.name, phone: resident?.phone },
+        { status, handover_date: handover, resident_name: name, phone }, tx);
+    });
+
     return NextResponse.json({ success: true, code });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

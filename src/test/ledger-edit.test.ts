@@ -199,7 +199,7 @@ describe('rejected edits change nothing', () => {
     expect((await all('SELECT date FROM payments'))[0].date).toBe('2026-03-10');
   });
 
-  it('allows only re-marking the months of a payment in a locked month', async () => {
+  it('allows only re-marking months or moving house for a payment in a locked month', async () => {
     const id = await pay('A1', 120000);
     await run(`INSERT INTO month_locks (id, year_month, status, created_at) VALUES ('L', '2026-03', 'terkunci', 'x')`);
 
@@ -209,6 +209,10 @@ describe('rejected edits change nothing', () => {
 
     expect((await edit('payment', id, { months: ['2026-02'] })).status).toBe(200);
     expect(await paidByMonth('A1')).toEqual({ '2026-02': 120000 });
+
+    expect((await edit('payment', id, { house_code: 'A2' })).status).toBe(200);
+    expect(await paidByMonth('A1')).toEqual({});
+    expect(await paidByMonth('A2')).toEqual({ '2026-02': 120000 });
     expect((await getMonthLedger(2026, 3)).closing_balance).toBe(120000);
   });
 

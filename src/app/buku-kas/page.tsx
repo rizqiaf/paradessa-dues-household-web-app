@@ -370,7 +370,7 @@ export default function BukuKasPage() {
       )}
       {viewMode === 'month' && isAdmin && isLocked && (
         <p className="text-xs text-stone-500">
-          {tr('Bulan ini sudah dipublikasikan. Pada pembayaran iuran hanya bulan yang dibayar yang dapat diubah. Batalkan publikasi untuk perubahan lain.', 'This month has been published. On dues payments only the covered months can be changed. Unpublish it for other changes.')}
+          {tr('Bulan ini sudah dipublikasikan. Pada pembayaran iuran hanya rumah dan bulan yang dibayar yang dapat diubah. Batalkan publikasi untuk perubahan lain.', 'This month has been published. On dues payments only the house and covered months can be changed. Unpublish it for other changes.')}
         </p>
       )}
 
@@ -728,7 +728,7 @@ export default function BukuKasPage() {
       {editingItem && (
         <EditTransactionModal
           item={editingItem}
-          monthsOnly={isLocked}
+          published={isLocked}
           categories={categories}
           onClose={() => setEditingItem(null)}
           onSaved={(message) => {

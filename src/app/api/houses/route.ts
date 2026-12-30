@@ -82,19 +82,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Kode rumah wajib diisi (contoh: A1, B38)' }, { status: 400 });
     }
 
+    if (await db.prepare('SELECT 1 FROM houses WHERE code = ?').get(normCode)) {
+      return NextResponse.json({ success: false, error: `Rumah ${normCode} sudah ada. Gunakan tombol Edit.` }, { status: 409 });
+    }
+
     const houseId = `H-${normCode}`;
     const block = getHouseBlock(normCode);
 
     await db.prepare(`
       INSERT INTO houses (id, code, block, status, handover_date, is_merged, merged_with, notes, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-      ON CONFLICT(code) DO UPDATE SET
-        status = excluded.status,
-        handover_date = excluded.handover_date,
-        is_merged = excluded.is_merged,
-        merged_with = excluded.merged_with,
-        notes = excluded.notes,
-        updated_at = datetime('now')
     `).run(houseId, normCode, block, status, handover_date || null, is_merged ? 1 : 0, merged_with || null, notes || null);
 
     if (resident_name && resident_name.trim()) {

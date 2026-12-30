@@ -100,15 +100,14 @@ export async function updateLedgerEntry(
     const date = validDate(next.date);
     const amount = validAmount(next.amount);
     const note = optionalText(next.note);
-    // Re-marking dues months moves no cash, so a published month allows that and nothing else
-    const monthsOnly = source === 'payment'
+    // Moving dues to other months or another house moves no cash, so a published month allows only that
+    const duesOnly = source === 'payment'
       && date === before.date
       && amount === before.amount
       && note === optionalText(before.note)
       && next.method === before.method
-      && optionalText(next.payer_name) === optionalText(before.payer_name)
-      && normalizeHouseCode(String(next.house_code)) === before.house_code;
-    if (!monthsOnly) await assertUnlocked(tx, before.date, date);
+      && optionalText(next.payer_name) === optionalText(before.payer_name);
+    if (!duesOnly) await assertUnlocked(tx, before.date, date);
 
     const result: { allocationSummary?: string } = {};
 

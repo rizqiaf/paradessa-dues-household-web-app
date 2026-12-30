@@ -31,6 +31,21 @@ export default function RumahWargaPage() {
 
   // Modal create/edit house
   const [showModal, setShowModal] = useState(false);
+  const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState('');
+
+  const openEdit = (h: any) => {
+    setFormData({
+      code: h.code,
+      status: h.status,
+      handover_date: h.handover_date || '',
+      resident_name: h.currentResident?.name || '',
+      phone: h.currentResident?.phone || '',
+    });
+    setEditingCode(h.code);
+    setSaveError('');
+    setShowModal(true);
+  };
   const [formData, setFormData] = useState<any>({
     code: '',
     status: 'dihuni',
@@ -61,9 +76,10 @@ export default function RumahWargaPage() {
 
   const handleSaveHouse = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
     try {
-      const res = await fetch('/api/houses', {
-        method: 'POST',
+      const res = await fetch(editingCode ? `/api/houses/${encodeURIComponent(editingCode)}` : '/api/houses', {
+        method: editingCode ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
@@ -71,9 +87,11 @@ export default function RumahWargaPage() {
       if (json.success) {
         setShowModal(false);
         fetchHouses();
+      } else {
+        setSaveError(json.error);
       }
-    } catch {
-      // ignore
+    } catch (err: any) {
+      setSaveError(err.message);
     }
   };
 
@@ -124,6 +142,8 @@ export default function RumahWargaPage() {
                 phone: '',
                 notes: '',
               });
+              setEditingCode(null);
+              setSaveError('');
               setShowModal(true);
             }}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs sm:text-sm shadow-sm shadow-orange-600/20 transition-all w-full sm:w-auto cursor-pointer"
@@ -227,6 +247,17 @@ export default function RumahWargaPage() {
                   <span className="text-stone-500">
                     {tr('Saldo Lebih Bayar', 'Overpayment Balance')}: <strong className="text-emerald-600 font-bold">{formatRupiah(h.creditBalance)}</strong>
                   </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openEdit(h)}
+                      aria-label={`${tr('Edit data rumah', 'Edit house')} ${h.code}`}
+                      className="inline-flex items-center gap-1 font-bold text-stone-600 hover:text-orange-700 cursor-pointer ml-auto mr-3"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                  )}
                   <Link
                     href={`/rumah/${h.code}`}
                     className="inline-flex items-center gap-1 font-bold text-orange-600 hover:text-orange-700 group"
@@ -241,12 +272,12 @@ export default function RumahWargaPage() {
         )}
       </div>
 
-      {/* Modal Add House */}
+      {/* Modal Add / Edit House */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
           <div className="bg-white border border-stone-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-base font-bold text-stone-900">{tr('Tambah Data Rumah Baru', 'Add New House Record')}</h3>
+              <h3 className="text-base font-bold text-stone-900">{editingCode ? `${tr('Edit Data Rumah', 'Edit House')} ${editingCode}` : tr('Tambah Data Rumah Baru', 'Add New House Record')}</h3>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
@@ -257,12 +288,14 @@ export default function RumahWargaPage() {
             </div>
 
             <form onSubmit={handleSaveHouse} className="space-y-4 text-xs">
+              {saveError && <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">{saveError}</div>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-stone-700 font-bold mb-1">{tr('Nomor Blok (Contoh: A1, B38)', 'Block Number (e.g. A1, B38)')}</label>
                   <input
                     type="text"
                     required
+                    disabled={!!editingCode}
                     placeholder="A25"
                     value={formData.code}
                     onChange={(e) => setFormData({ ...formData, code: e.target.value })}
@@ -315,7 +348,7 @@ export default function RumahWargaPage() {
                 />
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
+              <div className={`flex items-center gap-2 pt-1 ${editingCode ? 'hidden' : ''}`}>
                 <input
                   type="checkbox"
                   id="merged"
@@ -340,7 +373,7 @@ export default function RumahWargaPage() {
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-sm"
                 >
-                  {tr('Simpan Rumah', 'Save House')}
+                  {editingCode ? tr('Simpan Perubahan', 'Save Changes') : tr('Simpan Rumah', 'Save House')}
                 </button>
               </div>
             </form>
