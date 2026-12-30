@@ -4,6 +4,8 @@ Aplikasi web manajemen iuran bulanan warga dan buku kas komunitas untuk **"Parad
 
 Aplikasi ini menggantikan buku kerja Excel manual bendahara dengan sistem buku kas kontinyu otomatis, alokasi pembayaran multi-bulan/sebagian, rekap iuran dan sampah, serta laporan keuangan bulanan berformat resmi.
 
+![Beranda Paradessa Household Dues: saldo kas, grafik arus kas 12 bulan, dan daftar tunggakan](docs/images/dashboard.png)
+
 ---
 
 ## Fitur Utama
