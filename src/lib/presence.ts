@@ -1,5 +1,5 @@
 import { getDb, DatabaseClient } from './db';
-import { ONLINE_WINDOW_MS } from './presence-config';
+import { ONLINE_WINDOW_MS, OnlineUser } from './presence-config';
 
 const ready = new WeakMap<DatabaseClient, Promise<void>>();
 
@@ -43,4 +43,14 @@ export async function getPresence(db: DatabaseClient = getDb()) {
       { last_seen_at: r.last_seen_at as string, online: !r.logged_out && r.last_seen_at > since },
     ])
   );
+}
+
+export async function getOnlineUsers(db: DatabaseClient = getDb()): Promise<OnlineUser[]> {
+  const presence = await getPresence(db);
+  const users = (await db
+    .prepare('SELECT id, name, role, house_code FROM users WHERE is_active = 1 ORDER BY role, house_code, name')
+    .all()) as unknown as OnlineUser[];
+  return users
+    .filter((u) => presence.get(u.id)?.online)
+    .map((u) => ({ id: u.id, name: u.name, role: u.role, house_code: u.house_code }));
 }

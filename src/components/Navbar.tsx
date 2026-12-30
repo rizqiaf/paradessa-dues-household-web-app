@@ -29,6 +29,7 @@ import {
   Moon,
   Globe,
 } from 'lucide-react';
+import OnlineUsers from '@/components/OnlineUsers';
 import { useRole } from '@/context/RoleContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -90,7 +91,7 @@ export default function Navbar() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#12141a]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800 shadow-[0_1px_3px_rgba(0,0,0,0.03)] w-full">
         <div className="w-full px-2.5 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 gap-1.5 sm:gap-4">
+          <div className="flex flex-wrap items-center justify-between min-h-14 sm:min-h-16 gap-x-1.5 sm:gap-x-4">
             {/* Brand Logo & Cluster Name - Ujung Kiri (Far Left) */}
             <Link href="/" prefetch={false} className="flex items-center gap-2 sm:gap-3 min-w-0 group shrink-0">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-700 p-1 sm:p-1.5 flex items-center justify-center shadow-xs shrink-0 group-hover:border-orange-400 group-hover:shadow-sm transition-all">
@@ -113,7 +114,8 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden lg:flex items-center space-x-1 mx-2">
+            {/* Gets its own row until the screen is wide enough to share one with brand and controls */}
+            <nav className="hidden lg:flex items-center justify-center space-x-1 whitespace-nowrap order-last w-full pb-2 min-[1880px]:order-none min-[1880px]:w-auto min-[1880px]:pb-0">
               {isAdmin ? (
                 <>
                   {primaryNavItems.map((item) => {
@@ -206,6 +208,8 @@ export default function Navbar() {
 
             {/* Right Controls: Theme, Language, Actions, & User Pill */}
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              {isAdmin && <OnlineUsers />}
+
               {/* Language Switch Button (ID / EN) */}
               <button
                 type="button"
@@ -234,7 +238,7 @@ export default function Navbar() {
 
               {/* Quick Transaction Action for Bendahara on Desktop */}
               {isAdmin && (
-                <div className="hidden sm:flex items-center gap-1.5 ml-0.5 mr-1">
+                <div className="hidden lg:flex items-center gap-1.5 ml-0.5 mr-1">
                   <Link
                     href="/pembayaran"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm shadow-orange-600/20 transition-all cursor-pointer"
@@ -252,9 +256,9 @@ export default function Navbar() {
                 </div>
               )}
 
-              {/* User Account Info & Logout (Desktop / Tablet only; mobile has it in drawer) */}
+              {/* User Account Info & Logout (Desktop only; smaller screens have it in the drawer) */}
               {user ? (
-                <div className="hidden sm:flex items-center gap-1 sm:gap-1.5 bg-stone-100 dark:bg-stone-800 pl-2 pr-1.5 sm:pl-2.5 sm:pr-1 py-1 rounded-xl border border-stone-200/80 dark:border-stone-700">
+                <div className="hidden lg:flex items-center gap-1 sm:gap-1.5 bg-stone-100 dark:bg-stone-800 pl-2 pr-1.5 sm:pl-2.5 sm:pr-1 py-1 rounded-xl border border-stone-200/80 dark:border-stone-700">
                   <div className="flex items-center gap-1 sm:gap-1.5 text-xs">
                     {user.role === 'admin' ? (
                       <ShieldCheck className="w-3.5 h-3.5 text-orange-600 shrink-0" />

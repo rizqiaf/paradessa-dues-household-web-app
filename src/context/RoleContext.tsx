@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserRole, UserAccount } from '@/lib/types';
-import { PING_INTERVAL_MS } from '@/lib/presence-config';
+import { PING_INTERVAL_MS, OnlineUser } from '@/lib/presence-config';
 
 interface RoleContextType {
   user: UserAccount | null;
@@ -14,6 +14,7 @@ interface RoleContextType {
   setSelectedHouseCode: (houseCode: string) => void;
   isAdmin: boolean;
   isWarga: boolean;
+  onlineUsers: OnlineUser[];
   login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -32,12 +33,17 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
     fetchCurrentUser();
   }, []);
 
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
+
   // Online status: report in while the tab is visible
   useEffect(() => {
     if (!user?.id) return;
     const ping = () => {
       if (document.visibilityState === 'visible') {
-        fetch('/api/presence', { method: 'POST' }).catch(() => {});
+        fetch('/api/presence', { method: 'POST' })
+          .then((res) => res.json())
+          .then((json) => setOnlineUsers(json.online ?? []))
+          .catch(() => {});
       }
     };
     ping();
@@ -129,6 +135,7 @@ export function RoleProvider({ children }: { children: React.ReactNode }) {
         setSelectedHouseCode,
         isAdmin: role === 'admin',
         isWarga: role === 'warga',
+        onlineUsers,
         login,
         logout,
         refreshUser: fetchCurrentUser,

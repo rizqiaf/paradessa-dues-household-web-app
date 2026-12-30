@@ -40,7 +40,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className="h-full bg-[#fbfbfa] dark:bg-[#0f1115] overflow-x-hidden">
-      <body className="min-h-full flex flex-col bg-[#fbfbfa] dark:bg-[#0f1115] text-stone-900 dark:text-stone-100 antialiased font-sans transition-colors duration-200 overflow-x-hidden max-w-full">
+      <body className="min-h-full flex flex-col bg-[#fbfbfa] dark:bg-[#0f1115] text-stone-900 dark:text-stone-100 antialiased font-sans transition-colors duration-200 overflow-x-clip max-w-full">
         <ThemeProvider>
           <LanguageProvider>
             <RoleProvider>

@@ -44,6 +44,14 @@ describe('online status', () => {
     expect(later.last_seen_at).toBeTruthy();
   });
 
+  it('tells only the Bendahara who is online', async () => {
+    await ping(req('POST', warga));
+    const forAdmin = await (await ping(req('POST', admin))).json();
+    expect(forAdmin.online.map((u: any) => u.id)).toEqual(['USR-ADMIN-1', 'USR-WARGA-A1']);
+    expect(Object.keys(forAdmin.online[0]).sort()).toEqual(['house_code', 'id', 'name', 'role']);
+    expect((await (await ping(req('POST', warga))).json()).online).toBeUndefined();
+  });
+
   it('goes offline immediately on logout', async () => {
     await ping(req('POST', warga));
     await logout(req('POST', warga));
