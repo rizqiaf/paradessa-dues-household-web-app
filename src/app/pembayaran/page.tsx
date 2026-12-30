@@ -15,12 +15,27 @@ import {
   Trash2,
   Clock,
 } from 'lucide-react';
-import { formatRupiah, formatBulanTahun, normalizeHouseCode, BULAN_INDONESIA } from '@/lib/format';
+import { feeComponentName, formatRupiah, formatBulanTahun, normalizeHouseCode, monthName } from '@/lib/format';
 import { useRole } from '@/context/RoleContext';
+import { useLanguage } from '@/context/LanguageContext';
+
+// The API writes coverage summaries in Indonesian; reword them for the English UI
+function coverageSummaryEn(summary: string) {
+  return (summary || '')
+    .replace('Titipan / Kelebihan Saldo', 'Deposit / Excess Balance')
+    .replace('Kelebihan', 'Excess')
+    .replace(/(\d+) bulan:/, '$1 months:')
+    .replace('Iuran', 'Dues')
+    .replace(/Mei'/g, "May'")
+    .replace(/Agu'/g, "Aug'")
+    .replace(/Okt'/g, "Oct'")
+    .replace(/Des'/g, "Dec'");
+}
 
 export default function CatatPembayaranPage() {
   const router = useRouter();
   const { isAdmin } = useRole();
+  const { language, tr } = useLanguage();
 
   const [houses, setHouses] = useState<any[]>([]);
   const [selectedHouse, setSelectedHouse] = useState('');
@@ -44,8 +59,9 @@ export default function CatatPembayaranPage() {
   const [existingCredit, setExistingCredit] = useState<number>(0);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  // Kept as [Indonesian, English] so a shown message follows the language switch
+  const [successMessage, setSuccessMessage] = useState<[string, string] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<[string, string] | null>(null);
 
   // Search filter for house picker
   const [searchHouseQuery, setSearchHouseQuery] = useState('');
@@ -154,13 +170,13 @@ export default function CatatPembayaranPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedHouse || !amount || amount <= 0) {
-      setErrorMessage('Pilih rumah dan masukkan nominal pembayaran valid.');
+      setErrorMessage(['Pilih rumah dan masukkan nominal pembayaran valid.', 'Select a house and enter a valid payment amount.']);
       return;
     }
 
     setSaving(true);
-    setErrorMessage('');
-    setSuccessMessage('');
+    setErrorMessage(null);
+    setSuccessMessage(null);
 
     try {
       const res = await fetch('/api/payments', {
@@ -180,7 +196,10 @@ export default function CatatPembayaranPage() {
 
       const json = await res.json();
       if (json.success) {
-        setSuccessMessage(`Pembayaran sebesar ${formatRupiah(Number(amount))} untuk Blok ${selectedHouse} berhasil disimpan (${json.coverageSummary}). Mengalihkan ke Buku Kas...`);
+        setSuccessMessage([
+          `Pembayaran sebesar ${formatRupiah(Number(amount))} untuk Blok ${selectedHouse} berhasil disimpan (${json.coverageSummary}). Mengalihkan ke Buku Kas...`,
+          `Payment of ${formatRupiah(Number(amount))} for Block ${selectedHouse} saved (${coverageSummaryEn(json.coverageSummary)}). Redirecting to the Cash Ledger...`,
+        ]);
         setAmount('');
         setNote('');
         setProofPhoto('');
@@ -189,10 +208,10 @@ export default function CatatPembayaranPage() {
           window.location.href = '/buku-kas';
         }, 1200);
       } else {
-        setErrorMessage(json.error || 'Gagal menyimpan pembayaran');
+        setErrorMessage(json.error ? [json.error, json.error] : ['Gagal menyimpan pembayaran', 'Failed to save the payment']);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'Terjadi kesalahan sistem');
+      setErrorMessage(err.message ? [err.message, err.message] : ['Terjadi kesalahan sistem', 'A system error occurred']);
     } finally {
       setSaving(false);
     }
@@ -203,30 +222,47 @@ export default function CatatPembayaranPage() {
     (h.currentResident && h.currentResident.name.toLowerCase().includes(searchHouseQuery.toLowerCase()))
   );
 
+  // On-screen month label; notes sent to the API keep using Indonesian
+  const bulan = (ym: string) => formatBulanTahun(ym, false, language);
+
+  const monthOptionLabel = (m: any) => {
+    const suffix = m.isCurrent && m.isSuggested
+      ? tr(' (Bulan Ini & Tertunggak)', ' (This Month & Overdue)')
+      : m.isCurrent
+      ? tr(' (Bulan Ini)', ' (This Month)')
+      : m.isSuggested
+      ? tr(' (Saran Sistem)', ' (Suggested)')
+      : '';
+    const [y, mm] = m.value.split('-').map(Number);
+    return `${monthName(mm, language)} ${y}${suffix}`;
+  };
+
+  const componentLabel = (name: string) => feeComponentName(name, language);
+
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-3xl font-black text-stone-950 flex items-center gap-2">
           <CreditCard className="w-6 h-6 sm:w-7 sm:h-7 text-orange-600 shrink-0" />
-          <span>Catat Pembayaran Iuran</span>
+          <span>{tr('Catat Pembayaran Iuran', 'Record Dues Payment')}</span>
         </h1>
         <p className="text-xs sm:text-sm text-stone-500 mt-1">
-          Input penerimaan uang iuran warga. Sistem otomatis mengalokasikan ke bulan tertunggak & prepayment.
+          {tr('Input penerimaan uang iuran warga. Sistem otomatis mengalokasikan ke bulan tertunggak & prepayment.', 'Record dues received from residents. The system automatically allocates them to overdue months & prepayments.')}
         </p>
       </div>
 
       {successMessage && (
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-in fade-in">
           <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span>{successMessage}</span>
+          <span>{tr(...successMessage)}</span>
         </div>
       )}
 
       {errorMessage && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{tr(...errorMessage)}</span>
         </div>
       )}
 
@@ -235,12 +271,12 @@ export default function CatatPembayaranPage() {
           {/* House Picker (Searchable) */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-              Pilih Nomor Rumah Warga
+              {tr('Pilih Nomor Rumah Warga', 'Select the Resident\'s House Number')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
               <input
                 type="text"
-                placeholder="Cari nomor blok atau nama warga..."
+                placeholder={tr('Cari nomor blok atau nama warga...', 'Search block number or resident name...')}
                 value={searchHouseQuery}
                 onChange={(e) => setSearchHouseQuery(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-900 placeholder-stone-400 text-xs sm:text-sm focus:outline-none focus:border-orange-500 focus:bg-white"
@@ -254,10 +290,10 @@ export default function CatatPembayaranPage() {
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-900 text-xs sm:text-sm focus:outline-none focus:border-orange-500 focus:bg-white font-bold cursor-pointer"
               >
-                <option value="">-- Pilih Rumah ({filteredHouses.length} unit) --</option>
+                <option value="">-- {tr('Pilih Rumah', 'Select House')} ({filteredHouses.length} {tr('unit', 'units')}) --</option>
                 {filteredHouses.map((h) => (
                   <option key={h.code} value={h.code}>
-                    Blok {h.code} {h.currentResident ? `- ${h.currentResident.name}` : '(Kosong/Developer)'} {h.totalOwed > 0 ? `[Tunggakan: ${formatRupiah(h.totalOwed)}]` : ''}
+                    {tr('Blok', 'Block')} {h.code} {h.currentResident ? `- ${h.currentResident.name}` : tr('(Kosong/Developer)', '(Vacant/Developer)')} {h.totalOwed > 0 ? `[${tr('Tunggakan', 'Arrears')}: ${formatRupiah(h.totalOwed)}]` : ''}
                   </option>
                 ))}
               </select>
@@ -268,7 +304,7 @@ export default function CatatPembayaranPage() {
               <div className="mt-2.5 p-3 sm:p-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/50 to-orange-50 border border-orange-200/90 space-y-2 text-xs">
                 <div className="flex items-center gap-2 text-orange-950 font-bold">
                   <Sparkles className="w-4 h-4 text-orange-600 shrink-0" />
-                  <span>Pilihan Cepat Target Pembayaran:</span>
+                  <span>{tr('Pilihan Cepat Target Pembayaran:', 'Quick Payment Target:')}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
                   <button
@@ -281,9 +317,9 @@ export default function CatatPembayaranPage() {
                     }`}
                   >
                     <div>
-                      <div className="font-extrabold text-xs">Lunas Bulan Ini ({formatBulanTahun(currentYearMonth)})</div>
+                      <div className="font-extrabold text-xs">{tr('Lunas Bulan Ini', 'Pay Off This Month')} ({bulan(currentYearMonth)})</div>
                       <div className={`text-[11px] mt-0.5 ${targetMonth === currentYearMonth ? 'text-orange-100' : 'text-stone-500'}`}>
-                        Estimasi tagihan: <strong>{formatRupiah(quickLunasAmount > 0 ? quickLunasAmount : 120000)}</strong>
+                        {tr('Estimasi tagihan:', 'Estimated bill:')} <strong>{formatRupiah(quickLunasAmount > 0 ? quickLunasAmount : 120000)}</strong>
                       </div>
                     </div>
                     {targetMonth === currentYearMonth && <CheckCircle className="w-4 h-4 text-white shrink-0 ml-2" />}
@@ -300,15 +336,15 @@ export default function CatatPembayaranPage() {
                   >
                     <div>
                       <div className="font-extrabold text-xs flex items-center gap-1.5">
-                        <span>Bayar Bulan Depan ({formatBulanTahun(nextYearMonth)})</span>
+                        <span>{tr('Bayar Bulan Depan', 'Pay Next Month')} ({bulan(nextYearMonth)})</span>
                         <span className={`text-[10px] px-1.5 py-0.5 rounded font-black uppercase ${
                           targetMonth === nextYearMonth ? 'bg-amber-700 text-amber-100' : 'bg-amber-100 text-amber-800'
                         }`}>
-                          Di Muka
+                          {tr('Di Muka', 'In Advance')}
                         </span>
                       </div>
                       <div className={`text-[11px] mt-0.5 ${targetMonth === nextYearMonth ? 'text-amber-100' : 'text-stone-500'}`}>
-                        Iuran 1 bulan: <strong>Rp 120.000</strong> (bayar sekarang)
+                        {tr('Iuran 1 bulan:', '1 month of dues:')} <strong>Rp 120.000</strong> {tr('(bayar sekarang)', '(pay now)')}
                       </div>
                     </div>
                     {targetMonth === nextYearMonth && <CheckCircle className="w-4 h-4 text-white shrink-0 ml-2" />}
@@ -324,11 +360,11 @@ export default function CatatPembayaranPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-orange-600" />
-                  <span>Periode Bulan Iuran Yang Dibayar</span>
+                  <span>{tr('Periode Bulan Iuran Yang Dibayar', 'Dues Month Being Paid')}</span>
                 </label>
                 {suggestedMonth && (
                   <span className="text-[11px] font-bold text-orange-700 bg-orange-100/70 px-2.5 py-0.5 rounded-lg border border-orange-200 self-start sm:self-auto">
-                    Saran Sistem: {formatBulanTahun(suggestedMonth)}
+                    {tr('Saran Sistem', 'Suggested')}: {bulan(suggestedMonth)}
                   </span>
                 )}
               </div>
@@ -338,7 +374,7 @@ export default function CatatPembayaranPage() {
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
                   <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div className="leading-relaxed">
-                    <strong>Opsi Bayar di Muka Aktif:</strong> Warga membayar di periode sekarang ({formatBulanTahun(currentYearMonth)}), namun dialokasikan untuk iuran bulan <strong>{formatBulanTahun(nextYearMonth)}</strong>. Uang masuk akan tercatat di Buku Kas <strong>{formatBulanTahun(currentYearMonth)}</strong>.
+                    <strong>{tr('Opsi Bayar di Muka Aktif:', 'Advance Payment Active:')}</strong> {tr('Warga membayar di periode sekarang', 'The resident pays in the current period')} ({bulan(currentYearMonth)}){tr(', namun dialokasikan untuk iuran bulan', ', but it is allocated to dues for')} <strong>{bulan(nextYearMonth)}</strong>. {tr('Uang masuk akan tercatat di Buku Kas', 'The income will be recorded in the Cash Ledger for')} <strong>{bulan(currentYearMonth)}</strong>.
                   </div>
                 </div>
               )}
@@ -357,7 +393,7 @@ export default function CatatPembayaranPage() {
                       : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
                   }`}
                 >
-                  <span className="truncate">Bulan Ini ({formatBulanTahun(currentYearMonth)})</span>
+                  <span className="truncate">{tr('Bulan Ini', 'This Month')} ({bulan(currentYearMonth)})</span>
                   {targetMonth === currentYearMonth && <CheckCircle className="w-3.5 h-3.5 shrink-0 ml-1" />}
                 </button>
 
@@ -374,8 +410,8 @@ export default function CatatPembayaranPage() {
                   }`}
                 >
                   <div className="truncate">
-                    <span>Bulan Depan ({formatBulanTahun(nextYearMonth)})</span>
-                    <span className="block text-[10px] opacity-85 font-normal">Bayar di Muka (Prepayment)</span>
+                    <span>{tr('Bulan Depan', 'Next Month')} ({bulan(nextYearMonth)})</span>
+                    <span className="block text-[10px] opacity-85 font-normal">{tr('Bayar di Muka (Prepayment)', 'Advance Payment (Prepayment)')}</span>
                   </div>
                   {targetMonth === nextYearMonth && <CheckCircle className="w-3.5 h-3.5 shrink-0 ml-1" />}
                 </button>
@@ -394,8 +430,8 @@ export default function CatatPembayaranPage() {
                     }`}
                   >
                     <div className="truncate">
-                      <span>Saran ({formatBulanTahun(suggestedMonth)})</span>
-                      <span className="block text-[10px] opacity-85 font-normal">Tertunggak</span>
+                      <span>{tr('Saran', 'Suggested')} ({bulan(suggestedMonth)})</span>
+                      <span className="block text-[10px] opacity-85 font-normal">{tr('Tertunggak', 'Overdue')}</span>
                     </div>
                     {targetMonth === suggestedMonth && <CheckCircle className="w-3.5 h-3.5 shrink-0 ml-1" />}
                   </button>
@@ -409,7 +445,7 @@ export default function CatatPembayaranPage() {
                         : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
                     }`}
                   >
-                    <span className="truncate">Otomatis Sesuai Tunggakan</span>
+                    <span className="truncate">{tr('Otomatis Sesuai Tunggakan', 'Automatic by Arrears')}</span>
                     {targetMonth === 'auto' && <CheckCircle className="w-3.5 h-3.5 shrink-0 ml-1" />}
                   </button>
                 )}
@@ -418,7 +454,7 @@ export default function CatatPembayaranPage() {
               {/* Full Month Dropdown */}
               <div>
                 <label className="block text-[11px] font-bold text-stone-500 mb-1">
-                  Atau Pilih Bulan Spesifik Dari Daftar:
+                  {tr('Atau Pilih Bulan Spesifik Dari Daftar:', 'Or Pick a Specific Month From the List:')}
                 </label>
                 <div className="relative">
                   <select
@@ -432,11 +468,11 @@ export default function CatatPembayaranPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 text-stone-900 text-xs sm:text-sm focus:outline-none focus:border-orange-500 font-semibold cursor-pointer"
                   >
                     <option value="auto">
-                      -- Otomatis Sesuai Urutan Tunggakan ({suggestedMonth ? formatBulanTahun(suggestedMonth) : formatBulanTahun(currentYearMonth)}) --
+                      -- {tr('Otomatis Sesuai Urutan Tunggakan', 'Automatic by Arrears Order')} ({suggestedMonth ? bulan(suggestedMonth) : bulan(currentYearMonth)}) --
                     </option>
                     {availableMonths.map((m) => (
                       <option key={m.value} value={m.value}>
-                        {m.label}
+                        {monthOptionLabel(m)}
                       </option>
                     ))}
                   </select>
@@ -449,7 +485,7 @@ export default function CatatPembayaranPage() {
           {selectedHouse && monthAmounts.length > 0 && (
             <fieldset>
               <legend className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Bayar Untuk Berapa Bulan?
+                {tr('Bayar Untuk Berapa Bulan?', 'Pay for How Many Months?')}
               </legend>
               <div className="flex flex-wrap gap-2">
                 {[1, 2, 3, 4, 5, 6, 12].filter((n) => n <= monthAmounts.length).map((n) => {
@@ -466,13 +502,13 @@ export default function CatatPembayaranPage() {
                           : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-100'
                       }`}
                     >
-                      {n} Bulan
+                      {n} {tr('Bulan', n === 1 ? 'Month' : 'Months')}
                     </button>
                   );
                 })}
               </div>
               <p className="text-[11px] text-stone-500 mt-1.5">
-                Mulai {formatBulanTahun(monthAmounts[0].year_month)}. Bulan yang sudah lunas dilewati otomatis. Nominal dihitung dari iuran penuh (Pokok, Air, Sampah).
+                {tr('Mulai', 'Starting')} {bulan(monthAmounts[0].year_month)}. {tr('Bulan yang sudah lunas dilewati otomatis. Nominal dihitung dari iuran penuh (Pokok, Air, Sampah).', 'Months already paid are skipped automatically. The amount is based on full dues (Base Fee, Water, Garbage).')}
               </p>
             </fieldset>
           )}
@@ -481,13 +517,13 @@ export default function CatatPembayaranPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Nominal Pembayaran (Rp)
+                {tr('Nominal Pembayaran (Rp)', 'Payment Amount (Rp)')}
               </label>
               <div className="relative">
                 <span className="absolute left-3.5 top-2.5 text-stone-400 font-bold text-sm">Rp</span>
                 <input
                   type="number"
-                  placeholder="Contoh: 120000"
+                  placeholder={tr('Contoh: 120000', 'e.g. 120000')}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                   required
@@ -498,14 +534,14 @@ export default function CatatPembayaranPage() {
               </div>
               {amount !== '' && (
                 <p className="text-xs text-orange-600 font-bold mt-1.5">
-                  Terbaca: {formatRupiah(Number(amount))}
+                  {tr('Terbaca', 'Reads as')}: {formatRupiah(Number(amount))}
                 </p>
               )}
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Tanggal Pembayaran Diterima
+                {tr('Tanggal Pembayaran Diterima', 'Date Payment Received')}
               </label>
               <input
                 type="date"
@@ -521,11 +557,11 @@ export default function CatatPembayaranPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Nama Pembayar / Pengirim
+                {tr('Nama Pembayar / Pengirim', 'Payer / Sender Name')}
               </label>
               <input
                 type="text"
-                placeholder="Nama warga..."
+                placeholder={tr('Nama warga...', 'Resident name...')}
                 value={payerName}
                 onChange={(e) => setPayerName(e.target.value)}
                 required
@@ -535,7 +571,7 @@ export default function CatatPembayaranPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Metode Pembayaran
+                {tr('Metode Pembayaran', 'Payment Method')}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -547,7 +583,7 @@ export default function CatatPembayaranPage() {
                       : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
                   }`}
                 >
-                  Transfer Bank
+                  {tr('Transfer Bank', 'Bank Transfer')}
                 </button>
                 <button
                   type="button"
@@ -558,7 +594,7 @@ export default function CatatPembayaranPage() {
                       : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
                   }`}
                 >
-                  Tunai / Cash
+                  {tr('Tunai / Cash', 'Cash')}
                 </button>
               </div>
             </div>
@@ -567,11 +603,11 @@ export default function CatatPembayaranPage() {
           {/* Note / Description */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-              Catatan / Keterangan (Opsional)
+              {tr('Catatan / Keterangan (Opsional)', 'Note / Description (Optional)')}
             </label>
             <input
               type="text"
-              placeholder="Contoh: Iuran 2 bulan (Jan & Feb 2026)"
+              placeholder={tr('Contoh: Iuran 2 bulan (Jan & Feb 2026)', 'e.g. Dues for 2 months (Jan & Feb 2026)')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-900 text-xs sm:text-sm focus:outline-none focus:border-orange-500 focus:bg-white font-medium"
@@ -585,16 +621,18 @@ export default function CatatPembayaranPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-stone-100 pb-3 gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-orange-600" />
-                <h3 className="text-base font-extrabold text-stone-900">Preview Alokasi Pembayaran</h3>
+                <h3 className="text-base font-extrabold text-stone-900">{tr('Preview Alokasi Pembayaran', 'Payment Allocation Preview')}</h3>
               </div>
               <span className="text-xs font-bold text-orange-800 bg-orange-100/80 px-3 py-1 rounded-full border border-orange-200 self-start sm:self-auto">
-                {previewData?.coverageSummary || 'Menghitung...'}
+                {previewData?.coverageSummary
+                  ? tr(previewData.coverageSummary, coverageSummaryEn(previewData.coverageSummary))
+                  : tr('Menghitung...', 'Calculating...')}
               </span>
             </div>
 
             {loadingPreview ? (
               <div className="py-8 text-center text-xs text-stone-400 font-bold animate-pulse">
-                Menghitung alokasi komponen iuran...
+                {tr('Menghitung alokasi komponen iuran...', 'Calculating dues component allocation...')}
               </div>
             ) : previewData?.allocations && previewData.allocations.length > 0 ? (
               <div className="space-y-3">
@@ -602,29 +640,29 @@ export default function CatatPembayaranPage() {
                   <table className="w-full text-xs">
                     <thead>
                       <tr className="border-b border-stone-200 text-stone-600 uppercase text-[10px] tracking-wider font-extrabold">
-                        <th className="py-2 text-left">Bulan Dues</th>
-                        <th className="py-2 text-left">Komponen</th>
-                        <th className="py-2 text-left">Jenis</th>
-                        <th className="py-2 text-right">Nominal Alokasi</th>
+                        <th className="py-2 text-left">{tr('Bulan Dues', 'Dues Month')}</th>
+                        <th className="py-2 text-left">{tr('Komponen', 'Component')}</th>
+                        <th className="py-2 text-left">{tr('Jenis', 'Type')}</th>
+                        <th className="py-2 text-right">{tr('Nominal Alokasi', 'Allocated Amount')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100">
                       {previewData.allocations.map((alloc: any, idx: number) => (
                         <tr key={idx} className="hover:bg-stone-50/50">
-                          <td className="py-2 font-bold text-stone-900">{formatBulanTahun(alloc.year_month)}</td>
-                          <td className="py-2 font-medium text-stone-700">{alloc.component_name}</td>
+                          <td className="py-2 font-bold text-stone-900">{bulan(alloc.year_month)}</td>
+                          <td className="py-2 font-medium text-stone-700">{componentLabel(alloc.component_name)}</td>
                           <td className="py-2">
                             {alloc.is_future_prepayment || alloc.year_month > currentYearMonth ? (
                               <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
-                                Bayar di Muka (Prepayment)
+                                {tr('Bayar di Muka (Prepayment)', 'Advance Payment (Prepayment)')}
                               </span>
                             ) : alloc.year_month === currentYearMonth ? (
                               <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                                Iuran Bulan Berjalan
+                                {tr('Iuran Bulan Berjalan', 'Current Month Dues')}
                               </span>
                             ) : (
                               <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
-                                Pelunasan Tunggakan
+                                {tr('Pelunasan Tunggakan', 'Arrears Payment')}
                               </span>
                             )}
                           </td>
@@ -639,7 +677,7 @@ export default function CatatPembayaranPage() {
                 {previewData.houseCredit > 0 && (
                   <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center justify-between">
                     <span>
-                      Sisa lebih pembayaran akan dicatat sebagai <strong>Saldo Kredit Rumah</strong>:
+                      {tr('Sisa lebih pembayaran akan dicatat sebagai', 'Any overpayment will be recorded as')} <strong>{tr('Saldo Kredit Rumah', 'House Credit Balance')}</strong>:
                     </span>
                     <strong className="text-amber-950 font-black">{formatRupiah(previewData.houseCredit)}</strong>
                   </div>
@@ -647,7 +685,7 @@ export default function CatatPembayaranPage() {
               </div>
             ) : (
               <p className="text-xs text-stone-400 py-4 text-center">
-                Masukkan nominal pembayaran untuk melihat simulasi alokasi ke komponen Pokok, Air, dan Sampah.
+                {tr('Masukkan nominal pembayaran untuk melihat simulasi alokasi ke komponen Pokok, Air, dan Sampah.', 'Enter a payment amount to see how it is allocated to the Base Fee, Water, and Garbage components.')}
               </p>
             )}
           </div>
@@ -660,7 +698,7 @@ export default function CatatPembayaranPage() {
             onClick={() => router.push('/buku-kas')}
             className="px-5 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-600 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
           >
-            Batal
+            {tr('Batal', 'Cancel')}
           </button>
           <button
             type="submit"
@@ -670,12 +708,12 @@ export default function CatatPembayaranPage() {
             {saving ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Menyimpan...</span>
+                <span>{tr('Menyimpan...', 'Saving...')}</span>
               </>
             ) : (
               <>
                 <CheckCircle className="w-4 h-4" />
-                <span>Simpan Pembayaran</span>
+                <span>{tr('Simpan Pembayaran', 'Save Payment')}</span>
               </>
             )}
           </button>

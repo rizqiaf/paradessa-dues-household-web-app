@@ -19,9 +19,11 @@ import {
 } from 'lucide-react';
 import { formatRupiah, formatTanggal } from '@/lib/format';
 import { useRole } from '@/context/RoleContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function RumahWargaPage() {
   const { isAdmin } = useRole();
+  const { language, tr } = useLanguage();
   const [houses, setHouses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -83,6 +85,14 @@ export default function RumahWargaPage() {
     return matchSearch && matchBlock;
   });
 
+  // Display label only; h.status keeps the stored value
+  const statusLabel = (status: string) => {
+    if (status === 'dihuni') return tr('dihuni', 'occupied');
+    if (status === 'kosong') return tr('kosong', 'vacant');
+    if (status === 'kantor') return tr('kantor', 'office');
+    return status;
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
       {/* Header */}
@@ -90,13 +100,13 @@ export default function RumahWargaPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-[11px] font-semibold mb-1.5">
             <Home className="w-3.5 h-3.5" />
-            <span>Master Kavling & Penghuni</span>
+            <span>{tr('Master Kavling & Penghuni', 'Lot & Resident Master Data')}</span>
           </div>
           <h1 className="text-xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-            Data Rumah & Penghuni Warga
+            {tr('Data Rumah & Penghuni Warga', 'House & Resident Data')}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Kelola kavling, riwayat penghuni (occupancy history), tanggal serah terima, dan unit gabungan.
+            {tr('Kelola kavling, riwayat penghuni (occupancy history), tanggal serah terima, dan unit gabungan.', 'Manage lots, occupancy history, handover dates, and merged units.')}
           </p>
         </div>
 
@@ -119,7 +129,7 @@ export default function RumahWargaPage() {
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs sm:text-sm shadow-sm shadow-orange-600/20 transition-all w-full sm:w-auto cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Tambah Rumah Baru</span>
+            <span>{tr('Tambah Rumah Baru', 'Add New House')}</span>
           </button>
         )}
       </div>
@@ -130,7 +140,7 @@ export default function RumahWargaPage() {
           <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
           <input
             type="text"
-            placeholder="Cari nomor blok atau nama penghuni..."
+            placeholder={tr('Cari nomor blok atau nama penghuni...', 'Search block number or resident name...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-colors"
@@ -142,19 +152,19 @@ export default function RumahWargaPage() {
           onChange={(e) => setBlockFilter(e.target.value)}
           className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-orange-500 font-bold"
         >
-          <option value="ALL">Semua Blok</option>
-          <option value="A">Blok A</option>
-          <option value="B">Blok B</option>
-          <option value="C">Blok C</option>
+          <option value="ALL">{tr('Semua Blok', 'All Blocks')}</option>
+          <option value="A">{tr('Blok A', 'Block A')}</option>
+          <option value="B">{tr('Blok B', 'Block B')}</option>
+          <option value="C">{tr('Blok C', 'Block C')}</option>
         </select>
       </div>
 
       {/* Houses Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {loading ? (
-          <div className="col-span-full py-16 text-center text-stone-400">Memuat data rumah...</div>
+          <div className="col-span-full py-16 text-center text-stone-400">{tr('Memuat data rumah...', 'Loading house data...')}</div>
         ) : filteredHouses.length === 0 ? (
-          <div className="col-span-full py-16 text-center text-stone-500">Tidak ada rumah yang sesuai.</div>
+          <div className="col-span-full py-16 text-center text-stone-500">{tr('Tidak ada rumah yang sesuai.', 'No matching houses.')}</div>
         ) : (
           filteredHouses.map((h) => {
             const hasArrears = h.totalOwed > 0;
@@ -167,15 +177,15 @@ export default function RumahWargaPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-lg font-black text-stone-900">Blok {h.code}</span>
+                        <span className="text-lg font-black text-stone-900">{tr('Blok', 'Block')} {h.code}</span>
                         {h.is_merged ? (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                            Unit Gabungan
+                            {tr('Unit Gabungan', 'Merged Unit')}
                           </span>
                         ) : null}
                       </div>
                       <span className="text-xs font-semibold text-stone-500 block mt-0.5">
-                        Status: <strong className="text-stone-700 capitalize">{h.status}</strong>
+                        Status: <strong className="text-stone-700 capitalize">{statusLabel(h.status)}</strong>
                       </span>
                     </div>
 
@@ -186,28 +196,28 @@ export default function RumahWargaPage() {
                           : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       }`}
                     >
-                      {hasArrears ? `Tunggakan ${formatRupiah(h.totalOwed)}` : 'Iuran Lunas'}
+                      {hasArrears ? `${tr('Tunggakan', 'Arrears')} ${formatRupiah(h.totalOwed)}` : tr('Iuran Lunas', 'Dues Paid')}
                     </span>
                   </div>
 
                   {/* Occupant Info */}
                   <div className="mt-4 pt-3 border-t border-stone-100 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-stone-500">Penghuni Aktif:</span>
+                      <span className="text-stone-500">{tr('Penghuni Aktif:', 'Current Occupant:')}</span>
                       <span className="font-bold text-stone-900">
-                        {h.currentResident ? h.currentResident.name : (h.status === 'kantor' ? 'KANTOR' : 'Kosong')}
+                        {h.currentResident ? h.currentResident.name : (h.status === 'kantor' ? tr('KANTOR', 'OFFICE') : tr('Kosong', 'Vacant'))}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-stone-500">Tanggal Serah Terima:</span>
+                      <span className="text-stone-500">{tr('Tanggal Serah Terima:', 'Handover Date:')}</span>
                       <span className="font-medium text-stone-700">
-                        {h.handover_date ? formatTanggal(h.handover_date) : '-'}
+                        {h.handover_date ? formatTanggal(h.handover_date, true, language) : '-'}
                       </span>
                     </div>
                     {h.residents?.length > 1 && (
                       <div className="flex items-center justify-between text-[11px] text-orange-600 font-medium">
-                        <span>Riwayat Penghuni:</span>
-                        <span>{h.residents.length} orang (pernah huni)</span>
+                        <span>{tr('Riwayat Penghuni:', 'Occupant History:')}</span>
+                        <span>{tr(`${h.residents.length} orang (pernah huni)`, `${h.residents.length} people (all-time)`)}</span>
                       </div>
                     )}
                   </div>
@@ -215,13 +225,13 @@ export default function RumahWargaPage() {
 
                 <div className="pt-3 border-t border-stone-100 flex items-center justify-between text-xs">
                   <span className="text-stone-500">
-                    Saldo Lebih Bayar: <strong className="text-emerald-600 font-bold">{formatRupiah(h.creditBalance)}</strong>
+                    {tr('Saldo Lebih Bayar', 'Overpayment Balance')}: <strong className="text-emerald-600 font-bold">{formatRupiah(h.creditBalance)}</strong>
                   </span>
                   <Link
                     href={`/rumah/${h.code}`}
                     className="inline-flex items-center gap-1 font-bold text-orange-600 hover:text-orange-700 group"
                   >
-                    <span>Detail & Tagihan</span>
+                    <span>{tr('Detail & Tagihan', 'Details & Billing')}</span>
                     <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                   </Link>
                 </div>
@@ -236,7 +246,7 @@ export default function RumahWargaPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
           <div className="bg-white border border-stone-200 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-              <h3 className="text-base font-bold text-stone-900">Tambah Data Rumah Baru</h3>
+              <h3 className="text-base font-bold text-stone-900">{tr('Tambah Data Rumah Baru', 'Add New House Record')}</h3>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
@@ -249,7 +259,7 @@ export default function RumahWargaPage() {
             <form onSubmit={handleSaveHouse} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Nomor Blok (Contoh: A1, B38)</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Nomor Blok (Contoh: A1, B38)', 'Block Number (e.g. A1, B38)')}</label>
                   <input
                     type="text"
                     required
@@ -260,21 +270,21 @@ export default function RumahWargaPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Status Rumah</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Status Rumah', 'House Status')}</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
                   >
-                    <option value="dihuni">Dihuni</option>
-                    <option value="kosong">Kosong</option>
-                    <option value="kantor">Kantor</option>
+                    <option value="dihuni">{tr('Dihuni', 'Occupied')}</option>
+                    <option value="kosong">{tr('Kosong', 'Vacant')}</option>
+                    <option value="kantor">{tr('Kantor', 'Office')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-stone-700 font-bold mb-1">Tanggal Serah Terima (Opsional)</label>
+                <label className="block text-stone-700 font-bold mb-1">{tr('Tanggal Serah Terima (Opsional)', 'Handover Date (Optional)')}</label>
                 <input
                   type="date"
                   value={formData.handover_date}
@@ -284,10 +294,10 @@ export default function RumahWargaPage() {
               </div>
 
               <div>
-                <label className="block text-stone-700 font-bold mb-1">Nama Kepala Keluarga / Penghuni</label>
+                <label className="block text-stone-700 font-bold mb-1">{tr('Nama Kepala Keluarga / Penghuni', 'Head of Household / Resident Name')}</label>
                 <input
                   type="text"
-                  placeholder="Nama warga..."
+                  placeholder={tr('Nama warga...', 'Resident name...')}
                   value={formData.resident_name}
                   onChange={(e) => setFormData({ ...formData, resident_name: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -295,7 +305,7 @@ export default function RumahWargaPage() {
               </div>
 
               <div>
-                <label className="block text-stone-700 font-bold mb-1">Nomor Telepon / WhatsApp</label>
+                <label className="block text-stone-700 font-bold mb-1">{tr('Nomor Telepon / WhatsApp', 'Phone / WhatsApp Number')}</label>
                 <input
                   type="text"
                   placeholder="08123456789"
@@ -314,7 +324,7 @@ export default function RumahWargaPage() {
                   className="rounded border-stone-300 text-orange-600 focus:ring-orange-500"
                 />
                 <label htmlFor="merged" className="text-stone-700 font-medium cursor-pointer">
-                  Unit Gabungan (Merged Unit, misal A9 & A10)
+                  {tr('Unit Gabungan (Merged Unit, misal A9 & A10)', 'Merged Unit (e.g. A9 & A10)')}
                 </label>
               </div>
 
@@ -324,13 +334,13 @@ export default function RumahWargaPage() {
                   onClick={() => setShowModal(false)}
                   className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium"
                 >
-                  Batal
+                  {tr('Batal', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-sm"
                 >
-                  Simpan Rumah
+                  {tr('Simpan Rumah', 'Save House')}
                 </button>
               </div>
             </form>

@@ -17,13 +17,15 @@ import {
   Info,
 } from 'lucide-react';
 import {
-  formatRupiah,
-  BULAN_INDONESIA_SHORT,
+  feeComponentName, formatRupiah,
+  monthName,
   formatBulanTahun,
 } from '@/lib/format';
 import { exportMatrixToExcel } from '@/lib/export-excel';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function RekapIuranPage() {
+  const { language, tr } = useLanguage();
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [data, setData] = useState<any>(null);
@@ -79,14 +81,16 @@ export default function RekapIuranPage() {
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case 'lunas': return 'Lunas';
-      case 'sebagian': return 'Sebagian';
-      case 'belum bayar': return 'Belum';
-      case 'tidak ikut': return 'Tidak';
+      case 'lunas': return tr('Lunas', 'Paid');
+      case 'sebagian': return tr('Sebagian', 'Partial');
+      case 'belum bayar': return tr('Belum', 'Unpaid');
+      case 'tidak ikut': return tr('Tidak', 'N/A');
       case 'sebelum serah terima': return '-';
       default: return '-';
     }
   };
+
+  const componentLabel = (name: string) => feeComponentName(name, language);
 
   const handleExportExcel = () => {
     if (matrix.length > 0) {
@@ -101,10 +105,10 @@ export default function RekapIuranPage() {
         <div>
           <h1 className="text-xl sm:text-3xl font-black text-stone-950 flex items-center gap-2">
             <CalendarCheck className="w-6 h-6 sm:w-7 sm:h-7 text-orange-600 shrink-0" />
-            <span>Rekap Iuran Tahunan Paradessa</span>
+            <span>{tr('Rekap Iuran Tahunan Paradessa', 'Paradessa Annual Dues Summary')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Matriks pembayaran bulanan warga per rumah. Klik kotak status untuk melihat rincian pembayaran.
+            {tr('Matriks pembayaran bulanan warga per rumah. Klik kotak status untuk melihat rincian pembayaran.', 'Monthly resident payment matrix per house. Click a status box to see payment details.')}
           </p>
         </div>
 
@@ -119,7 +123,7 @@ export default function RekapIuranPage() {
               <ChevronLeft className="w-5 h-5" />
             </button>
             <span className="font-black text-stone-900 px-2.5 sm:px-3 text-xs sm:text-sm">
-              Tahun {selectedYear}
+              {tr('Tahun', 'Year')} {selectedYear}
             </span>
             <button
               type="button"
@@ -147,23 +151,23 @@ export default function RekapIuranPage() {
         <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs font-semibold">
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded bg-emerald-500"></div>
-            <span className="text-stone-700">Lunas</span>
+            <span className="text-stone-700">{tr('Lunas', 'Paid')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded bg-amber-400"></div>
-            <span className="text-stone-700">Sebagian</span>
+            <span className="text-stone-700">{tr('Sebagian', 'Partial')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded bg-rose-50 border border-rose-300"></div>
-            <span className="text-stone-700">Belum Bayar</span>
+            <span className="text-stone-700">{tr('Belum Bayar', 'Unpaid')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded bg-stone-200"></div>
-            <span className="text-stone-500">Tidak Ikut / Kosong</span>
+            <span className="text-stone-500">{tr('Tidak Ikut / Kosong', 'Not Participating / Vacant')}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3.5 h-3.5 rounded bg-stone-100 border border-stone-200"></div>
-            <span className="text-stone-400">Sebelum Serah Terima</span>
+            <span className="text-stone-400">{tr('Sebelum Serah Terima', 'Before Handover')}</span>
           </div>
         </div>
 
@@ -173,7 +177,7 @@ export default function RekapIuranPage() {
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Cari blok/warga..."
+              placeholder={tr('Cari blok/warga...', 'Search block/resident...')}
               value={searchHouse}
               onChange={(e) => setSearchHouse(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:bg-white"
@@ -185,10 +189,10 @@ export default function RekapIuranPage() {
             onChange={(e) => setSelectedBlock(e.target.value)}
             className="px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-orange-500 font-bold cursor-pointer"
           >
-            <option value="ALL">Semua Blok</option>
-            <option value="A">Blok A</option>
-            <option value="B">Blok B</option>
-            <option value="C">Blok C</option>
+            <option value="ALL">{tr('Semua Blok', 'All Blocks')}</option>
+            <option value="A">{tr('Blok A', 'Block A')}</option>
+            <option value="B">{tr('Blok B', 'Block B')}</option>
+            <option value="C">{tr('Blok C', 'Block C')}</option>
           </select>
         </div>
       </div>
@@ -199,30 +203,30 @@ export default function RekapIuranPage() {
           <table className="w-full text-xs text-left">
             <thead className="bg-stone-50 text-stone-600 uppercase tracking-wider text-[10px] border-b border-stone-200">
               <tr>
-                <th className="px-3.5 py-3 sticky left-0 z-10 bg-stone-50 shadow-r">Rumah</th>
-                <th className="px-3.5 py-3 min-w-[130px]">Penghuni</th>
+                <th className="px-3.5 py-3 sticky left-0 z-10 bg-stone-50 shadow-r">{tr('Rumah', 'House')}</th>
+                <th className="px-3.5 py-3 min-w-[130px]">{tr('Penghuni', 'Occupant')}</th>
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <th key={m} className="px-1.5 py-3 text-center min-w-[55px]">
-                    {BULAN_INDONESIA_SHORT[m]}
+                    {monthName(m, language, true)}
                   </th>
                 ))}
-                <th className="px-3.5 py-3 text-right">Tunggakan Lalu</th>
-                <th className="px-3.5 py-3 text-right">Total Tagihan</th>
-                <th className="px-3.5 py-3 text-right">Total Terbayar</th>
-                <th className="px-3.5 py-3 text-right text-rose-600 font-black">Sisa Tunggakan</th>
+                <th className="px-3.5 py-3 text-right">{tr('Tunggakan Lalu', 'Past Arrears')}</th>
+                <th className="px-3.5 py-3 text-right">{tr('Total Tagihan', 'Total Billed')}</th>
+                <th className="px-3.5 py-3 text-right">{tr('Total Terbayar', 'Total Paid')}</th>
+                <th className="px-3.5 py-3 text-right text-rose-600 font-black">{tr('Sisa Tunggakan', 'Outstanding')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 font-medium">
               {loading ? (
                 <tr>
                   <td colSpan={18} className="px-4 py-16 text-center text-stone-400">
-                    Memuat matriks rekap iuran...
+                    {tr('Memuat matriks rekap iuran...', 'Loading dues summary matrix...')}
                   </td>
                 </tr>
               ) : filteredMatrix.length === 0 ? (
                 <tr>
                   <td colSpan={18} className="px-4 py-16 text-center text-stone-400">
-                    Tidak ada data rumah yang sesuai filter.
+                    {tr('Tidak ada data rumah yang sesuai filter.', 'No houses match the filter.')}
                   </td>
                 </tr>
               ) : (
@@ -234,7 +238,7 @@ export default function RekapIuranPage() {
                         href={`/rumah/${house.houseCode}`}
                         className="text-orange-600 hover:text-orange-700 hover:underline font-black"
                       >
-                        Blok {house.houseCode}
+                        {tr('Blok', 'Block')} {house.houseCode}
                       </Link>
                     </td>
 
@@ -252,7 +256,7 @@ export default function RekapIuranPage() {
                           className={`w-full py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all ${getStatusColor(
                             m.status
                           )}`}
-                          title={`Klik untuk rincian ${house.houseCode} - ${m.year_month}`}
+                          title={`${tr('Klik untuk rincian', 'Click for details of')} ${house.houseCode} - ${formatBulanTahun(m.year_month, false, language)}`}
                         >
                           {getStatusLabel(m.status)}
                         </button>
@@ -277,7 +281,7 @@ export default function RekapIuranPage() {
                     {/* Total Outstanding */}
                     <td className="px-3.5 py-2.5 text-right font-black text-rose-600 whitespace-nowrap">
                       {house.totalTunggakan > 0 ? formatRupiah(house.totalTunggakan) : (
-                        <span className="text-emerald-600 font-bold">Lunas</span>
+                        <span className="text-emerald-600 font-bold">{tr('Lunas', 'Paid')}</span>
                       )}
                     </td>
                   </tr>
@@ -295,15 +299,16 @@ export default function RekapIuranPage() {
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div>
                 <h3 className="text-base font-black text-stone-900">
-                  Rincian Iuran Blok {activeCellModal.house.houseCode}
+                  {tr('Rincian Iuran Blok', 'Dues Details for Block')} {activeCellModal.house.houseCode}
                 </h3>
                 <p className="text-xs text-stone-500">
-                  Periode {formatBulanTahun(activeCellModal.monthData.year_month)}
+                  {tr('Periode', 'Period')} {formatBulanTahun(activeCellModal.monthData.year_month, false, language)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveCellModal(null)}
+                aria-label={tr('Tutup', 'Close')}
                 className="p-1.5 rounded-xl bg-stone-100 text-stone-500 hover:text-stone-900"
               >
                 ✕
@@ -312,7 +317,7 @@ export default function RekapIuranPage() {
 
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs bg-stone-50 p-3 rounded-2xl border border-stone-100">
-                <span className="text-stone-500">Status Pembayaran:</span>
+                <span className="text-stone-500">{tr('Status Pembayaran:', 'Payment Status:')}</span>
                 <span className={`px-2.5 py-0.5 rounded-full font-bold text-[11px] ${getStatusColor(activeCellModal.monthData.status)}`}>
                   {getStatusLabel(activeCellModal.monthData.status)}
                 </span>
@@ -321,21 +326,21 @@ export default function RekapIuranPage() {
               {/* Components breakdown */}
               <div>
                 <span className="text-[11px] font-bold uppercase text-stone-400 tracking-wider">
-                  Rincian Komponen Tagihan
+                  {tr('Rincian Komponen Tagihan', 'Bill Component Details')}
                 </span>
                 <div className="mt-1.5 space-y-1.5">
                   {activeCellModal.monthData.components?.length > 0 ? (
                     activeCellModal.monthData.components.map((c: any, idx: number) => (
                       <div key={idx} className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-stone-50 border border-stone-100">
-                        <span className="text-stone-700 font-semibold">{c.component_name}</span>
-                        <span className="text-stone-900 font-bold">{formatRupiah(c.amount)} (Bayar: {formatRupiah(c.paid_amount)})</span>
+                        <span className="text-stone-700 font-semibold">{componentLabel(c.component_name)}</span>
+                        <span className="text-stone-900 font-bold">{formatRupiah(c.amount)} ({tr('Bayar', 'Paid')}: {formatRupiah(c.paid_amount)})</span>
                       </div>
                     ))
                   ) : (
                     <div className="text-xs text-stone-500 italic p-2.5 rounded-xl bg-stone-50">
                       {activeCellModal.monthData.status === 'sebelum serah terima'
-                        ? 'Rumah belum serah terima pada bulan ini.'
-                        : 'Standar iuran 3 komponen (Pokok, Air, Sampah): Rp 120.000'}
+                        ? tr('Rumah belum serah terima pada bulan ini.', 'The house had not been handed over in this month.')
+                        : tr('Standar iuran 3 komponen (Pokok, Air, Sampah): Rp 120.000', 'Standard 3-component dues (Base, Water, Garbage): Rp 120.000')}
                     </div>
                   )}
                 </div>
@@ -345,7 +350,7 @@ export default function RekapIuranPage() {
               {activeCellModal.monthData.allocations?.length > 0 && (
                 <div>
                   <span className="text-[11px] font-bold uppercase text-emerald-700 tracking-wider">
-                    Alokasi Pembayaran Diterima
+                    {tr('Alokasi Pembayaran Diterima', 'Received Payment Allocations')}
                   </span>
                   <div className="mt-1.5 space-y-1.5">
                     {activeCellModal.monthData.allocations.map((a: any, idx: number) => (
@@ -355,7 +360,7 @@ export default function RekapIuranPage() {
                           <span>+{formatRupiah(a.amount)}</span>
                         </div>
                         <div className="text-[10px] text-stone-500">
-                          Tgl Bayar: {a.payment_date} ({a.payment_number})
+                          {tr('Tgl Bayar', 'Payment Date')}: {a.payment_date} ({a.payment_number})
                         </div>
                       </div>
                     ))}
@@ -370,7 +375,7 @@ export default function RekapIuranPage() {
                 onClick={() => setActiveCellModal(null)}
                 className="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-bold transition-colors"
               >
-                Tutup
+                {tr('Tutup', 'Close')}
               </button>
             </div>
           </div>

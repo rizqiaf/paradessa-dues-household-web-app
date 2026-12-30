@@ -156,6 +156,8 @@ interface LanguageContextType {
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
   t: (key: string, fallback?: string) => string;
+  /** Inline text in both languages, for strings used in one place */
+  tr: (id: string, en: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -188,6 +190,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     return fallback || key;
   };
 
+  const tr = (id: string, en: string): string => (language === 'en' ? en : id);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   return (
     <LanguageContext.Provider
       value={{
@@ -195,6 +203,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         setLanguage,
         toggleLanguage,
         t,
+        tr,
       }}
     >
       {children}

@@ -16,11 +16,13 @@ import {
   Building,
   Sliders,
 } from 'lucide-react';
-import { formatRupiah, formatTanggal, formatBulanTahun } from '@/lib/format';
+import { feeComponentName, formatRupiah, formatTanggal, formatBulanTahun } from '@/lib/format';
 import { useRole } from '@/context/RoleContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function PengaturanPage() {
   const { isAdmin } = useRole();
+  const { language, tr } = useLanguage();
   const [settings, setSettings] = useState<any[]>([]);
   const [feeComponents, setFeeComponents] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
@@ -93,7 +95,7 @@ export default function PengaturanPage() {
           value: openingBalanceDate,
         }),
       });
-      setMessage('Saldo awal berhasil diperbarui.');
+      setMessage(tr('Saldo awal berhasil diperbarui.', 'Opening balance updated successfully.'));
       fetchSettings();
       fetchAuditLogs();
     } catch (err: any) {
@@ -113,7 +115,7 @@ export default function PengaturanPage() {
       const json = await res.json();
       if (json.success) {
         setNewCategoryName('');
-        setMessage(`Kategori "${json.name}" berhasil ditambahkan.`);
+        setMessage(tr(`Kategori "${json.name}" berhasil ditambahkan.`, `Category "${json.name}" added successfully.`));
         fetchSettings();
       }
     } catch (err: any) {
@@ -150,13 +152,13 @@ export default function PengaturanPage() {
       <div>
         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold mb-2">
           <Sliders className="w-3.5 h-3.5" />
-          <span>Konfigurasi & Pengawasan</span>
+          <span>{tr('Konfigurasi & Pengawasan', 'Configuration & Oversight')}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-          Pengaturan Sistem & Audit Log
+          {tr('Pengaturan Sistem & Audit Log', 'System Settings & Audit Log')}
         </h1>
         <p className="text-sm text-stone-500 mt-1">
-          Konfigurasi besaran iuran dengan tanggal efektif, kategori biaya, saldo awal, kunci bulan, dan jejak audit.
+          {tr('Konfigurasi besaran iuran dengan tanggal efektif, kategori biaya, saldo awal, kunci bulan, dan jejak audit.', 'Configure dues amounts with effective dates, expense categories, opening balance, month locks, and the audit trail.')}
         </p>
       </div>
 
@@ -181,10 +183,10 @@ export default function PengaturanPage() {
           <div className="flex items-center justify-between border-b border-stone-100 pb-3">
             <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
               <DollarSign className="w-5 h-5 text-orange-600" />
-              <span>Komponen Iuran & Tanggal Efektif</span>
+              <span>{tr('Komponen Iuran & Tanggal Efektif', 'Dues Components & Effective Dates')}</span>
             </h3>
             <span className="text-xs font-bold text-stone-600 bg-stone-100 px-2.5 py-1 rounded-full">
-              Total Standar: Rp 120.000
+              {tr('Total Standar: Rp 120.000', 'Standard Total: Rp 120.000')}
             </span>
           </div>
 
@@ -195,9 +197,9 @@ export default function PengaturanPage() {
                 className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between text-xs"
               >
                 <div>
-                  <span className="font-extrabold text-stone-900 text-sm block">Iuran {fc.name}</span>
+                  <span className="font-extrabold text-stone-900 text-sm block">{tr(`Iuran ${fc.name}`, `${feeComponentName(fc.name, 'en')} Dues`)}</span>
                   <span className="text-stone-500 text-[11px] block mt-0.5">
-                    Efektif sejak: {formatTanggal(fc.effective_from)}
+                    {tr('Efektif sejak', 'Effective since')}: {formatTanggal(fc.effective_from, true, language)}
                   </span>
                   {fc.description && (
                     <span className="text-stone-400 text-[10px] block mt-0.5">{fc.description}</span>
@@ -207,13 +209,13 @@ export default function PengaturanPage() {
                   <span className="text-base font-black text-orange-600">
                     {formatRupiah(fc.amount)}
                   </span>
-                  <span className="block text-[10px] text-stone-500">/ bulan / rumah</span>
+                  <span className="block text-[10px] text-stone-500">{tr('/ bulan / rumah', '/ month / house')}</span>
                 </div>
               </div>
             ))}
           </div>
           <p className="text-[11px] text-stone-500 italic">
-            Catatan: Besaran iuran dinaikkan dari Rp 100.000 menjadi Rp 120.000 pada Oktober 2025.
+            {tr('Catatan: Besaran iuran dinaikkan dari Rp 100.000 menjadi Rp 120.000 pada Oktober 2025.', 'Note: Dues were raised from Rp 100.000 to Rp 120.000 in October 2025.')}
           </p>
         </div>
 
@@ -223,14 +225,14 @@ export default function PengaturanPage() {
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
                 <Building className="w-5 h-5 text-emerald-600" />
-                <span>Saldo Awal Pembukuan (Kas Awal)</span>
+                <span>{tr('Saldo Awal Pembukuan (Kas Awal)', 'Bookkeeping Opening Balance (Opening Cash)')}</span>
               </h3>
             </div>
 
             <div className="space-y-4 pt-3 text-xs">
               <div>
                 <label className="block text-stone-700 font-bold mb-1">
-                  Nominal Saldo Awal (Rp)
+                  {tr('Nominal Saldo Awal (Rp)', 'Opening Balance Amount (Rp)')}
                 </label>
                 <input
                   type="number"
@@ -239,13 +241,13 @@ export default function PengaturanPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 font-black text-sm focus:outline-none focus:border-orange-500"
                 />
                 <span className="text-stone-500 text-[11px] mt-1 block">
-                  Nilai saat ini: {formatRupiah(Number(openingBalance))}
+                  {tr('Nilai saat ini', 'Current value')}: {formatRupiah(Number(openingBalance))}
                 </span>
               </div>
 
               <div>
                 <label className="block text-stone-700 font-bold mb-1">
-                  Tanggal Efektif Saldo Awal
+                  {tr('Tanggal Efektif Saldo Awal', 'Opening Balance Effective Date')}
                 </label>
                 <input
                   type="date"
@@ -264,7 +266,7 @@ export default function PengaturanPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm shadow-orange-600/20 transition-colors cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              <span>Simpan Saldo Awal</span>
+              <span>{tr('Simpan Saldo Awal', 'Save Opening Balance')}</span>
             </button>
           </div>
         </div>
@@ -276,13 +278,13 @@ export default function PengaturanPage() {
         <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm space-y-4">
           <h3 className="text-base font-bold text-stone-900 flex items-center gap-2 border-b border-stone-100 pb-3">
             <Tag className="w-5 h-5 text-orange-600" />
-            <span>Kategori Pengeluaran & Biaya</span>
+            <span>{tr('Kategori Pengeluaran & Biaya', 'Expense & Cost Categories')}</span>
           </h3>
 
           <form onSubmit={handleAddCategory} className="flex gap-2 text-xs">
             <input
               type="text"
-              placeholder="Nama kategori baru..."
+              placeholder={tr('Nama kategori baru...', 'New category name...')}
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
               className="flex-1 px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -291,7 +293,7 @@ export default function PengaturanPage() {
               type="submit"
               className="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-800 font-bold text-xs cursor-pointer"
             >
-              + Tambah
+              {tr('+ Tambah', '+ Add')}
             </button>
           </form>
 
@@ -311,10 +313,10 @@ export default function PengaturanPage() {
         <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm space-y-4">
           <h3 className="text-base font-bold text-stone-900 flex items-center gap-2 border-b border-stone-100 pb-3">
             <Lock className="w-5 h-5 text-orange-600" />
-            <span>Status Kunci Bulan (Month Lock)</span>
+            <span>{tr('Status Kunci Bulan (Month Lock)', 'Month Lock Status')}</span>
           </h3>
           <p className="text-xs text-stone-500">
-            Bulan yang terkunci tidak mengizinkan penambahan atau pengubahan transaksi tanpa dibuka terlebih dahulu.
+            {tr('Bulan yang terkunci tidak mengizinkan penambahan atau pengubahan transaksi tanpa dibuka terlebih dahulu.', 'Locked months do not allow transactions to be added or changed unless they are unlocked first.')}
           </p>
 
           <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
@@ -327,10 +329,12 @@ export default function PengaturanPage() {
                 >
                   <div>
                     <span className="font-extrabold text-stone-900 text-sm">
-                      {formatBulanTahun(ml.year_month)}
+                      {formatBulanTahun(ml.year_month, false, language)}
                     </span>
                     <span className="text-[10px] text-stone-500 block mt-0.5">
-                      {isLocked ? `Dikunci pada saldo ${formatRupiah(ml.closing_balance_at_lock)}` : 'Status: Draft Terbuka'}
+                      {isLocked
+                          ? `${tr('Dikunci pada saldo', 'Locked at balance')} ${formatRupiah(ml.closing_balance_at_lock)}`
+                          : tr('Status: Draft Terbuka', 'Status: Open Draft')}
                     </span>
                   </div>
 
@@ -346,12 +350,12 @@ export default function PengaturanPage() {
                     {isLocked ? (
                       <>
                         <Unlock className="w-3.5 h-3.5" />
-                        <span>Buka Kunci</span>
+                        <span>{tr('Buka Kunci', 'Unlock')}</span>
                       </>
                     ) : (
                       <>
                         <Lock className="w-3.5 h-3.5" />
-                        <span>Kunci Bulan</span>
+                        <span>{tr('Kunci Bulan', 'Lock Month')}</span>
                       </>
                     )}
                   </button>
@@ -368,14 +372,14 @@ export default function PengaturanPage() {
           <div>
             <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
               <History className="w-5 h-5 text-orange-600" />
-              <span>Jejak Audit Sistem (Immutable Audit Log)</span>
+              <span>{tr('Jejak Audit Sistem (Immutable Audit Log)', 'System Audit Trail (Immutable Audit Log)')}</span>
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
-              Rekaman permanen setiap aksi pembuatan, pengubahan, penguncian, dan impor data.
+              {tr('Rekaman permanen setiap aksi pembuatan, pengubahan, penguncian, dan impor data.', 'A permanent record of every create, update, lock, and data import action.')}
             </p>
           </div>
           <span className="text-xs text-stone-700 font-bold bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
-            {auditLogs.length} Aktivitas Terakhir
+            {tr(`${auditLogs.length} Aktivitas Terakhir`, `Last ${auditLogs.length} Activities`)}
           </span>
         </div>
 
@@ -383,19 +387,19 @@ export default function PengaturanPage() {
           <table className="w-full text-xs text-left">
             <thead className="bg-stone-50 text-stone-500 uppercase tracking-wider text-[10px] border-b border-stone-200">
               <tr>
-                <th className="px-3 py-2.5">Waktu</th>
+                <th className="px-3 py-2.5">{tr('Waktu', 'Time')}</th>
                 <th className="px-3 py-2.5">User</th>
-                <th className="px-3 py-2.5">Aksi</th>
-                <th className="px-3 py-2.5">Tipe Entitas</th>
-                <th className="px-3 py-2.5">ID Entitas</th>
-                <th className="px-3 py-2.5">Rincian Perubahan</th>
+                <th className="px-3 py-2.5">{tr('Aksi', 'Action')}</th>
+                <th className="px-3 py-2.5">{tr('Tipe Entitas', 'Entity Type')}</th>
+                <th className="px-3 py-2.5">{tr('ID Entitas', 'Entity ID')}</th>
+                <th className="px-3 py-2.5">{tr('Rincian Perubahan', 'Change Details')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 font-medium">
               {auditLogs.slice(0, 30).map((log) => (
                 <tr key={log.id} className="hover:bg-stone-50">
                   <td className="px-3 py-2.5 text-stone-500 whitespace-nowrap">
-                    {formatTanggal(log.timestamp)} {log.timestamp.slice(11, 16)}
+                    {formatTanggal(log.timestamp, true, language)} {log.timestamp.slice(11, 16)}
                   </td>
                   <td className="px-3 py-2.5 font-bold text-stone-900">{log.user_name}</td>
                   <td className="px-3 py-2.5">

@@ -18,13 +18,15 @@ import {
 import {
   formatRupiah,
   formatNumber,
-  BULAN_INDONESIA,
+  monthName,
 } from '@/lib/format';
 import { exportMonthlyReportToPdf } from '@/lib/export-pdf';
 import { useRole } from '@/context/RoleContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function LaporanBulananPage() {
   const { isAdmin } = useRole();
+  const { language, tr } = useLanguage();
   const now = new Date();
 
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
@@ -127,18 +129,20 @@ export default function LaporanBulananPage() {
           <button
             type="button"
             onClick={handlePrevMonth}
+            aria-label={tr('Bulan sebelumnya', 'Previous month')}
             className="p-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 shadow-xs transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2 px-2">
             <span className="text-lg sm:text-xl font-black text-stone-900">
-              {BULAN_INDONESIA[selectedMonth]} {selectedYear}
+              {monthName(selectedMonth, language)} {selectedYear}
             </span>
           </div>
           <button
             type="button"
             onClick={handleNextMonth}
+            aria-label={tr('Bulan berikutnya', 'Next month')}
             className="p-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 shadow-xs transition-colors"
           >
             <ChevronRight className="w-5 h-5" />
@@ -153,7 +157,7 @@ export default function LaporanBulananPage() {
             className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors"
           >
             <Send className="w-4 h-4" />
-            <span className="truncate">Kirim WA</span>
+            <span className="truncate">{tr('Kirim WA', 'Send via WA')}</span>
           </button>
 
           <button
@@ -162,7 +166,7 @@ export default function LaporanBulananPage() {
             className="inline-flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 font-bold text-xs shadow-xs transition-colors"
           >
             <Copy className="w-4 h-4 text-stone-500" />
-            <span className="truncate">{copySuccess ? 'Tersalin!' : 'Salin Teks'}</span>
+            <span className="truncate">{copySuccess ? tr('Tersalin!', 'Copied!') : tr('Salin Teks', 'Copy Text')}</span>
           </button>
 
           <button
@@ -171,7 +175,7 @@ export default function LaporanBulananPage() {
             className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs shadow-xs shadow-orange-500/25 transition-colors"
           >
             <Download className="w-4 h-4" />
-            <span className="truncate">Unduh PDF</span>
+            <span className="truncate">{tr('Unduh PDF', 'Download PDF')}</span>
           </button>
 
           {/* Admin Publish / Lock button */}
@@ -184,7 +188,7 @@ export default function LaporanBulananPage() {
                 className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs transition-colors"
               >
                 <Unlock className="w-4 h-4 text-amber-700" />
-                <span className="truncate">Batalkan Publikasi</span>
+                <span className="truncate">{tr('Batalkan Publikasi', 'Unpublish')}</span>
               </button>
             ) : (
               <button
@@ -194,7 +198,7 @@ export default function LaporanBulananPage() {
                 className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs shadow-xs transition-colors"
               >
                 <Lock className="w-4 h-4" />
-                <span className="truncate">Publikasikan</span>
+                <span className="truncate">{tr('Publikasikan', 'Publish')}</span>
               </button>
             )
           )}
@@ -202,7 +206,7 @@ export default function LaporanBulananPage() {
       </div>
 
       {loading ? (
-        <div className="py-24 text-center text-stone-400">Memuat laporan bulanan...</div>
+        <div className="py-24 text-center text-stone-400">{tr('Memuat laporan bulanan...', 'Loading monthly report...')}</div>
       ) : reportData ? (
         /* The Official Report Paper (A4 / Document Style) */
         <div className="bg-white text-stone-900 rounded-2xl sm:rounded-3xl p-3.5 sm:p-10 shadow-[0_4px_20px_rgba(0,0,0,0.06)] space-y-4 sm:space-y-6 font-sans border border-stone-200/90">

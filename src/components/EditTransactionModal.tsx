@@ -3,20 +3,40 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { LedgerItem } from '@/lib/types';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   item: LedgerItem;
   categories: Array<{ id: string; name: string }>;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  onSaved: (message: { id: string; en: string }) => void;
 }
 
-const TITLES: Record<LedgerItem['source_table'], string> = {
-  payment: 'Edit Pembayaran Iuran',
-  expense: 'Edit Pengeluaran',
-  other_income: 'Edit Pemasukan Lain',
-  advance_settlement: 'Edit Pelunasan Talangan',
+const TITLES: Record<LedgerItem['source_table'], [string, string]> = {
+  payment: ['Edit Pembayaran Iuran', 'Edit Dues Payment'],
+  expense: ['Edit Pengeluaran', 'Edit Expense'],
+  other_income: ['Edit Pemasukan Lain', 'Edit Other Income'],
+  advance_settlement: ['Edit Pelunasan Talangan', 'Edit Advance Settlement'],
 };
+
+// English labels for the built-in categories. The stored value stays Indonesian.
+const CATEGORY_EN: Record<string, string> = {
+  'Iuran Warga': 'Resident Dues',
+  'Pemasukan Lain': 'Other Income',
+  'Pelunasan Talangan': 'Advance Settlement',
+  'Token Listrik Mesin Air & Portal': 'Water Pump & Gate Electricity Token',
+  'Pengelolaan Sampah (Pak Udin)': 'Garbage Management (Pak Udin)',
+  'Perbaikan/Maintenance': 'Repairs/Maintenance',
+  'Kebersihan & Potong Rumput': 'Cleaning & Grass Cutting',
+  'Keamanan (CCTV, portal)': 'Security (CCTV, gate)',
+  'Sosial (jenguk, hampers, THR, donasi)': 'Social (visits, hampers, holiday bonus, donations)',
+  'Biaya Bank': 'Bank Fees',
+  'Lain-lain': 'Miscellaneous',
+};
+
+export function categoryLabel(name: string, language: 'id' | 'en') {
+  return (language === 'en' && CATEGORY_EN[name]) || name;
+}
 
 const INPUT = 'w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500';
 
@@ -30,6 +50,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export default function EditTransactionModal({ item, categories, onClose, onSaved }: Props) {
+  const { language, tr } = useLanguage();
   const source = item.source_table;
   const url = `/api/ledger/${source}/${encodeURIComponent(item.source_id)}`;
   const [form, setForm] = useState<any>(null);
@@ -70,8 +91,11 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
       if (!json.success) throw new Error(json.error);
       onSaved(
         json.allocationSummary
-          ? `Transaksi diperbarui. Alokasi iuran dihitung ulang: ${json.allocationSummary}.`
-          : 'Transaksi diperbarui.'
+          ? {
+              id: `Transaksi diperbarui. Alokasi iuran dihitung ulang: ${json.allocationSummary}.`,
+              en: `Transaction updated. Dues allocation recalculated: ${json.allocationSummary}.`,
+            }
+          : { id: 'Transaksi diperbarui.', en: 'Transaction updated.' }
       );
     } catch (err: any) {
       setError(err.message);
@@ -80,8 +104,8 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
   };
 
   // Keep the current value selectable even if it is missing from the list
-  const options = (current: string, list: string[]) =>
-    (list.includes(current) ? list : [current, ...list]).map((v) => <option key={v} value={v}>{v}</option>);
+  const options = (current: string, list: string[], label = (v: string) => v) =>
+    (list.includes(current) ? list : [current, ...list]).map((v) => <option key={v} value={v}>{label(v)}</option>);
 
   return (
     <div className="fixed inset-0 !m-0 z-[60] flex items-center justify-center p-3 bg-stone-950/50" onClick={onClose}>
@@ -93,8 +117,8 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 id="edit-transaction-title" className="text-base font-extrabold text-stone-900">{TITLES[source]}</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500 cursor-pointer">
+          <h2 id="edit-transaction-title" className="text-base font-extrabold text-stone-900">{tr(...TITLES[source])}</h2>
+          <button type="button" onClick={onClose} aria-label={tr('Tutup', 'Close')} className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-500 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -102,14 +126,14 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
         {error && <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">{error}</div>}
 
         {!form ? (
-          !error && <p className="py-6 text-center text-stone-400">Memuat data...</p>
+          !error && <p className="py-6 text-center text-stone-400">{tr('Memuat data...', 'Loading data...')}</p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Tanggal *">
+              <Field label={tr('Tanggal *', 'Date *')}>
                 <input type="date" required value={form.date} onChange={set('date')} className={INPUT} />
               </Field>
-              <Field label="Nominal (Rp) *">
+              <Field label={tr('Nominal (Rp) *', 'Amount (Rp) *')}>
                 <input type="number" required min={1} step={1} value={form.amount} onChange={set('amount')} className={INPUT} />
               </Field>
             </div>
@@ -117,42 +141,42 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
             {source === 'payment' && (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Rumah *">
+                  <Field label={tr('Rumah *', 'House *')}>
                     <select value={form.house_code} onChange={set('house_code')} className={INPUT}>
                       {options(form.house_code, houses.map((h) => h.code))}
                     </select>
                   </Field>
-                  <Field label="Metode *">
+                  <Field label={tr('Metode *', 'Method *')}>
                     <select value={form.method} onChange={set('method')} className={INPUT}>
                       <option value="transfer">Transfer</option>
-                      <option value="cash">Tunai</option>
+                      <option value="cash">{tr('Tunai', 'Cash')}</option>
                     </select>
                   </Field>
                 </div>
-                <Field label="Nama Pembayar *">
+                <Field label={tr('Nama Pembayar *', 'Payer Name *')}>
                   <input type="text" required value={form.payer_name} onChange={set('payer_name')} className={INPUT} />
                 </Field>
                 <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:text-amber-200">
-                  Jika nominal atau rumah diubah, alokasi iuran dihitung ulang dan status Rekap Iuran ikut berubah.
+                  {tr('Jika nominal atau rumah diubah, alokasi iuran dihitung ulang dan status Rekap Iuran ikut berubah.', 'If the amount or house is changed, the dues allocation is recalculated and the Dues Summary status changes too.')}
                 </p>
               </>
             )}
 
             {(source === 'expense' || source === 'other_income') && (
               <>
-                <Field label="Kategori *">
+                <Field label={tr('Kategori *', 'Category *')}>
                   {source === 'expense' ? (
                     <select value={form.category} onChange={set('category')} className={INPUT}>
-                      {options(form.category, categories.map((c) => c.name))}
+                      {options(form.category, categories.map((c) => c.name), (v) => categoryLabel(v, language))}
                     </select>
                   ) : (
                     <input type="text" required value={form.category} onChange={set('category')} className={INPUT} />
                   )}
                 </Field>
-                <Field label="Keterangan *">
+                <Field label={tr('Keterangan *', 'Description *')}>
                   <input type="text" required value={form.description} onChange={set('description')} className={INPUT} />
                 </Field>
-                <Field label={source === 'expense' ? 'Dibayar Kepada' : 'Diterima Dari'}>
+                <Field label={source === 'expense' ? tr('Dibayar Kepada', 'Paid To') : tr('Diterima Dari', 'Received From')}>
                   {source === 'expense' ? (
                     <input type="text" value={form.payee || ''} onChange={set('payee')} className={INPUT} />
                   ) : (
@@ -162,16 +186,16 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
               </>
             )}
 
-            <Field label="Catatan">
+            <Field label={tr('Catatan', 'Note')}>
               <input type="text" value={form.note || ''} onChange={set('note')} className={INPUT} />
             </Field>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-stone-100">
               <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium cursor-pointer">
-                Batal
+                {tr('Batal', 'Cancel')}
               </button>
               <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-sm cursor-pointer disabled:opacity-60">
-                {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                {saving ? tr('Menyimpan...', 'Saving...') : tr('Simpan Perubahan', 'Save Changes')}
               </button>
             </div>
           </form>

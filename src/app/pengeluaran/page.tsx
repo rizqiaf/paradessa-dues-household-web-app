@@ -16,9 +16,11 @@ import {
   Plus,
 } from 'lucide-react';
 import { formatRupiah } from '@/lib/format';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function CatatPengeluaranPage() {
   const router = useRouter();
+  const { tr } = useLanguage();
 
   const [categories, setCategories] = useState<any[]>([]);
   const [category, setCategory] = useState('Token Listrik Mesin Air & Portal');
@@ -33,8 +35,9 @@ export default function CatatPengeluaranPage() {
   const [receiptPhoto, setReceiptPhoto] = useState('');
 
   const [saving, setSaving] = useState(false);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  // Kept as [Indonesian, English] so a shown message follows the language switch
+  const [successMessage, setSuccessMessage] = useState<[string, string] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<[string, string] | null>(null);
 
   useEffect(() => {
     fetch('/api/categories')
@@ -63,13 +66,13 @@ export default function CatatPengeluaranPage() {
     const finalCategory = isCustomCategory ? customCategory.trim() : category;
 
     if (!finalCategory || !amount || amount <= 0 || !description) {
-      setErrorMessage('Kategori, nominal, dan deskripsi pengeluaran wajib diisi.');
+      setErrorMessage(['Kategori, nominal, dan deskripsi pengeluaran wajib diisi.', 'Expense category, amount, and description are required.']);
       return;
     }
 
     setSaving(true);
-    setErrorMessage('');
-    setSuccessMessage('');
+    setErrorMessage(null);
+    setSuccessMessage(null);
 
     try {
       const res = await fetch('/api/expenses', {
@@ -88,7 +91,10 @@ export default function CatatPengeluaranPage() {
 
       const json = await res.json();
       if (json.success) {
-        setSuccessMessage(`Pengeluaran ${formatRupiah(Number(amount))} untuk "${description}" berhasil dicatat!`);
+        setSuccessMessage([
+          `Pengeluaran ${formatRupiah(Number(amount))} untuk "${description}" berhasil dicatat!`,
+          `Expense of ${formatRupiah(Number(amount))} for "${description}" recorded!`,
+        ]);
         setAmount('');
         setDescription('');
         setPayee('');
@@ -98,10 +104,10 @@ export default function CatatPengeluaranPage() {
           window.location.href = '/buku-kas';
         }, 1200);
       } else {
-        setErrorMessage(json.error || 'Gagal menyimpan pengeluaran');
+        setErrorMessage(json.error ? [json.error, json.error] : ['Gagal menyimpan pengeluaran', 'Failed to save the expense']);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'Terjadi kesalahan sistem');
+      setErrorMessage(err.message ? [err.message, err.message] : ['Terjadi kesalahan sistem', 'A system error occurred']);
     } finally {
       setSaving(false);
     }
@@ -113,24 +119,24 @@ export default function CatatPengeluaranPage() {
       <div>
         <h1 className="text-xl sm:text-3xl font-black text-stone-950 flex items-center gap-2">
           <Receipt className="w-6 h-6 sm:w-7 sm:h-7 text-rose-500 shrink-0" />
-          <span>Catat Pengeluaran Kas</span>
+          <span>{tr('Catat Pengeluaran Kas', 'Record Cash Expense')}</span>
         </h1>
         <p className="text-xs sm:text-sm text-stone-500 mt-1">
-          Pencatatan biaya operasional lingkungan Paradessa (listrik, sampah, perbaikan fasilitas).
+          {tr('Pencatatan biaya operasional lingkungan Paradessa (listrik, sampah, perbaikan fasilitas).', 'Record Paradessa neighborhood operating costs (electricity, garbage, facility repairs).')}
         </p>
       </div>
 
       {successMessage && (
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-in fade-in">
           <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span>{successMessage}</span>
+          <span>{tr(...successMessage)}</span>
         </div>
       )}
 
       {errorMessage && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm font-semibold flex items-center gap-2.5">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          <span>{errorMessage}</span>
+          <span>{tr(...errorMessage)}</span>
         </div>
       )}
 
@@ -140,21 +146,21 @@ export default function CatatPengeluaranPage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600">
-                Kategori Pengeluaran
+                {tr('Kategori Pengeluaran', 'Expense Category')}
               </label>
               <button
                 type="button"
                 onClick={() => setIsCustomCategory(!isCustomCategory)}
                 className="text-xs text-orange-600 hover:text-orange-700 font-bold flex items-center gap-1"
               >
-                {isCustomCategory ? 'Pilih dari daftar kategori' : '+ Tambah kategori baru'}
+                {isCustomCategory ? tr('Pilih dari daftar kategori', 'Choose from the category list') : tr('+ Tambah kategori baru', '+ Add new category')}
               </button>
             </div>
 
             {isCustomCategory ? (
               <input
                 type="text"
-                placeholder="Tulis nama kategori baru..."
+                placeholder={tr('Tulis nama kategori baru...', 'Type the new category name...')}
                 value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
                 required
@@ -180,13 +186,13 @@ export default function CatatPengeluaranPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Nominal Biaya (Rp)
+                {tr('Nominal Biaya (Rp)', 'Cost Amount (Rp)')}
               </label>
               <div className="relative">
                 <span className="absolute left-3.5 top-2.5 text-stone-400 font-bold text-sm">Rp</span>
                 <input
                   type="number"
-                  placeholder="Contoh: 104100"
+                  placeholder={tr('Contoh: 104100', 'e.g. 104100')}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
                   required
@@ -197,14 +203,14 @@ export default function CatatPengeluaranPage() {
               </div>
               {amount !== '' && (
                 <p className="text-xs text-rose-600 font-bold mt-1.5">
-                  Nominal: {formatRupiah(Number(amount))}
+                  {tr('Nominal', 'Amount')}: {formatRupiah(Number(amount))}
                 </p>
               )}
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Tanggal Pengeluaran
+                {tr('Tanggal Pengeluaran', 'Expense Date')}
               </label>
               <input
                 type="date"
@@ -219,11 +225,11 @@ export default function CatatPengeluaranPage() {
           {/* Description */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-              Keterangan / Rincian Pengeluaran
+              {tr('Keterangan / Rincian Pengeluaran', 'Expense Description / Details')}
             </label>
             <input
               type="text"
-              placeholder="Contoh: Beli token listrik pompa air & portal 100.000 + biaya admin"
+              placeholder={tr('Contoh: Beli token listrik pompa air & portal 100.000 + biaya admin', 'e.g. Electricity token for water pump & gate 100.000 + admin fee')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
@@ -235,11 +241,11 @@ export default function CatatPengeluaranPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Penerima Pembayaran (Opsional)
+                {tr('Penerima Pembayaran (Opsional)', 'Payee (Optional)')}
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Pak Udin / PLN / Toko Besi"
+                placeholder={tr('Contoh: Pak Udin / PLN / Toko Besi', 'e.g. Pak Udin / PLN / hardware store')}
                 value={payee}
                 onChange={(e) => setPayee(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-900 text-xs sm:text-sm focus:outline-none focus:border-orange-500 focus:bg-white"
@@ -248,11 +254,11 @@ export default function CatatPengeluaranPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-                Catatan Tambahan (Opsional)
+                {tr('Catatan Tambahan (Opsional)', 'Additional Note (Optional)')}
               </label>
               <input
                 type="text"
-                placeholder="Nomor struk, referensi..."
+                placeholder={tr('Nomor struk, referensi...', 'Receipt number, reference...')}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-stone-900 text-xs sm:text-sm focus:outline-none focus:border-orange-500 focus:bg-white"
@@ -263,12 +269,12 @@ export default function CatatPengeluaranPage() {
           {/* Receipt Photo Upload */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-2">
-              Foto Nota / Kwitansi / Bukti Bayar (Opsional)
+              {tr('Foto Nota / Kwitansi / Bukti Bayar (Opsional)', 'Receipt / Proof of Payment Photo (Optional)')}
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-700 text-xs font-bold cursor-pointer transition-colors">
                 <Upload className="w-4 h-4 text-orange-600" />
-                <span>Unggah Foto Bukti</span>
+                <span>{tr('Unggah Foto Bukti', 'Upload Proof Photo')}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -280,10 +286,10 @@ export default function CatatPengeluaranPage() {
                 <div className="flex items-center gap-2">
                   <img
                     src={receiptPhoto}
-                    alt="Bukti nota"
+                    alt={tr('Bukti nota', 'Receipt proof')}
                     className="w-10 h-10 object-cover rounded-xl border border-stone-300"
                   />
-                  <span className="text-xs text-emerald-600 font-bold">Bukti siap diunggah</span>
+                  <span className="text-xs text-emerald-600 font-bold">{tr('Bukti siap diunggah', 'Proof ready to upload')}</span>
                 </div>
               )}
             </div>
@@ -297,7 +303,7 @@ export default function CatatPengeluaranPage() {
             onClick={() => router.back()}
             className="px-5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition-colors"
           >
-            Batal
+            {tr('Batal', 'Cancel')}
           </button>
           <button
             type="submit"
@@ -307,12 +313,12 @@ export default function CatatPengeluaranPage() {
             {saving ? (
               <>
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                <span>Menyimpan...</span>
+                <span>{tr('Menyimpan...', 'Saving...')}</span>
               </>
             ) : (
               <>
                 <TrendingDown className="w-4 h-4" />
-                <span>Simpan Pengeluaran</span>
+                <span>{tr('Simpan Pengeluaran', 'Save Expense')}</span>
               </>
             )}
           </button>

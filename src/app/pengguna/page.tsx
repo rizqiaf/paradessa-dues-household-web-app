@@ -18,10 +18,11 @@ import {
   Lock,
 } from 'lucide-react';
 import { useRole } from '@/context/RoleContext';
-import { formatTanggal } from '@/lib/format';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function PenggunaPage() {
   const { user: currentUser, isAdmin } = useRole();
+  const { language, tr } = useLanguage();
   const [users, setUsers] = useState<any[]>([]);
   const [houses, setHouses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,10 +116,10 @@ export default function PenggunaPage() {
         });
         fetchUsers();
       } else {
-        setError(json.error || 'Gagal menambahkan pengguna.');
+        setError(json.error || tr('Gagal menambahkan pengguna.', 'Failed to add user.'));
       }
     } catch (err: any) {
-      setError(err.message || 'Terjadi kesalahan sistem.');
+      setError(err.message || tr('Terjadi kesalahan sistem.', 'A system error occurred.'));
     } finally {
       setSaving(false);
     }
@@ -152,17 +153,17 @@ export default function PenggunaPage() {
         setMessage(json.message);
         fetchUsers();
       } else {
-        setError(json.error || 'Gagal memperbarui pengguna.');
+        setError(json.error || tr('Gagal memperbarui pengguna.', 'Failed to update user.'));
       }
     } catch (err: any) {
-      setError(err.message || 'Terjadi kesalahan sistem.');
+      setError(err.message || tr('Terjadi kesalahan sistem.', 'A system error occurred.'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteUser = async (u: any) => {
-    if (!confirm(`Apakah Anda yakin ingin menghapus pengguna "${u.name}" (${u.username})?`)) {
+    if (!confirm(tr(`Apakah Anda yakin ingin menghapus pengguna "${u.name}" (${u.username})?`, `Are you sure you want to delete the user "${u.name}" (${u.username})?`))) {
       return;
     }
 
@@ -173,10 +174,10 @@ export default function PenggunaPage() {
         setMessage(json.message);
         fetchUsers();
       } else {
-        setError(json.error || 'Gagal menghapus pengguna.');
+        setError(json.error || tr('Gagal menghapus pengguna.', 'Failed to delete user.'));
       }
     } catch (err: any) {
-      setError(err.message || 'Terjadi kesalahan.');
+      setError(err.message || tr('Terjadi kesalahan.', 'Something went wrong.'));
     }
   };
 
@@ -209,9 +210,9 @@ export default function PenggunaPage() {
     return (
       <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-4">
         <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-        <h2 className="text-xl font-bold text-stone-900">Akses Dibatasi</h2>
+        <h2 className="text-xl font-bold text-stone-900">{tr('Akses Dibatasi', 'Access Restricted')}</h2>
         <p className="text-xs text-stone-500">
-          Halaman manajemen pengguna hanya dapat diakses oleh Bendahara / Admin cluster.
+          {tr('Halaman manajemen pengguna hanya dapat diakses oleh Bendahara / Admin cluster.', 'The user management page is only accessible to the cluster Treasurer / Admin.')}
         </p>
       </div>
     );
@@ -224,13 +225,13 @@ export default function PenggunaPage() {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-[11px] font-semibold mb-1.5">
             <Users className="w-3.5 h-3.5" />
-            <span>Hak Akses & Pengguna</span>
+            <span>{tr('Hak Akses & Pengguna', 'Access Rights & Users')}</span>
           </div>
           <h1 className="text-xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-            Manajemen Akun Pengguna
+            {tr('Manajemen Akun Pengguna', 'User Account Management')}
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Kelola akun Bendahara dan Warga untuk memastikan aplikasi hanya diakses oleh penghuni sah Paradessa Habitat.
+            {tr('Kelola akun Bendahara dan Warga untuk memastikan aplikasi hanya diakses oleh penghuni sah Paradessa Habitat.', 'Manage Treasurer and Resident accounts so that only legitimate Paradessa Habitat residents can access the app.')}
           </p>
         </div>
 
@@ -240,7 +241,7 @@ export default function PenggunaPage() {
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs sm:text-sm shadow-sm shadow-orange-600/20 transition-all w-full sm:w-auto cursor-pointer"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Tambah Pengguna Baru</span>
+          <span>{tr('Tambah Pengguna Baru', 'Add New User')}</span>
         </button>
       </div>
 
@@ -264,7 +265,7 @@ export default function PenggunaPage() {
           <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
           <input
             type="text"
-            placeholder="Cari berdasarkan nama, username, atau nomor blok..."
+            placeholder={tr('Cari berdasarkan nama, username, atau nomor blok...', 'Search by name, username, or block number...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:bg-white transition-colors"
@@ -276,15 +277,15 @@ export default function PenggunaPage() {
           onChange={(e) => setRoleFilter(e.target.value)}
           className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs text-stone-800 focus:outline-none focus:border-orange-500 font-bold"
         >
-          <option value="ALL">Semua Peran (Role)</option>
-          <option value="admin">Admin / Bendahara</option>
-          <option value="warga">Warga</option>
+          <option value="ALL">{tr('Semua Peran (Role)', 'All Roles')}</option>
+          <option value="admin">{tr('Admin / Bendahara', 'Admin / Treasurer')}</option>
+          <option value="warga">{tr('Warga', 'Resident')}</option>
         </select>
       </div>
 
       <div className="flex items-center gap-2 text-xs font-bold text-stone-700" aria-live="polite">
         <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
-        <span>{onlineCount} pengguna sedang online</span>
+        <span>{tr(`${onlineCount} pengguna sedang online`, `${onlineCount} ${onlineCount === 1 ? 'user' : 'users'} online`)}</span>
       </div>
 
       {/* Users Table */}
@@ -293,26 +294,26 @@ export default function PenggunaPage() {
           <table className="w-full text-xs text-left">
             <thead className="bg-stone-50 text-stone-500 uppercase tracking-wider text-[10px] border-b border-stone-200">
               <tr>
-                <th className="px-4 py-3">Nama Pengguna</th>
+                <th className="px-4 py-3">{tr('Nama Pengguna', 'User Name')}</th>
                 <th className="px-4 py-3">Username</th>
-                <th className="px-4 py-3">Peran (Role)</th>
-                <th className="px-4 py-3">Kavling / Blok</th>
-                <th className="px-4 py-3">Kontak</th>
+                <th className="px-4 py-3">{tr('Peran (Role)', 'Role')}</th>
+                <th className="px-4 py-3">{tr('Kavling / Blok', 'Lot / Block')}</th>
+                <th className="px-4 py-3">{tr('Kontak', 'Contact')}</th>
                 <th className="px-4 py-3 text-center">Status</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                <th className="px-4 py-3 text-right">{tr('Aksi', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 font-medium">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-stone-400">
-                    Memuat daftar pengguna...
+                    {tr('Memuat daftar pengguna...', 'Loading user list...')}
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-stone-400">
-                    Tidak ada pengguna yang sesuai pencarian.
+                    {tr('Tidak ada pengguna yang sesuai pencarian.', 'No users match your search.')}
                   </td>
                 </tr>
               ) : (
@@ -328,13 +329,13 @@ export default function PenggunaPage() {
                             {u.online
                               ? 'Online'
                               : u.last_seen_at
-                                ? `Terakhir dilihat ${new Date(u.last_seen_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`
+                                ? `${tr('Terakhir dilihat', 'Last seen')} ${new Date(u.last_seen_at).toLocaleString(language === 'en' ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' })}`
                                 : 'Offline'}
                           </span>
                         </div>
                         {isCurrent && (
                           <span className="text-[10px] text-orange-600 font-bold">
-                            (Akun Anda Saat Ini)
+                            {tr('(Akun Anda Saat Ini)', '(Your Current Account)')}
                           </span>
                         )}
                       </td>
@@ -350,12 +351,12 @@ export default function PenggunaPage() {
                           {u.role === 'admin' ? (
                             <>
                               <ShieldCheck className="w-3 h-3 text-orange-600" />
-                              <span>Bendahara</span>
+                              <span>{tr('Bendahara', 'Treasurer')}</span>
                             </>
                           ) : (
                             <>
                               <Home className="w-3 h-3 text-stone-500" />
-                              <span>Warga</span>
+                              <span>{tr('Warga', 'Resident')}</span>
                             </>
                           )}
                         </span>
@@ -363,10 +364,10 @@ export default function PenggunaPage() {
                       <td className="px-4 py-3">
                         {u.house_code ? (
                           <span className="font-bold text-stone-900 bg-stone-100 px-2 py-0.5 rounded text-[11px] border border-stone-200">
-                            Blok {u.house_code}
+                            {tr('Blok', 'Block')} {u.house_code}
                           </span>
                         ) : (
-                          <span className="text-stone-400 italic">Semua / Pengurus</span>
+                          <span className="text-stone-400 italic">{tr('Semua / Pengurus', 'All / Management')}</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-stone-500">
@@ -382,7 +383,7 @@ export default function PenggunaPage() {
                               : 'bg-rose-50 text-rose-700 border-rose-200'
                           }`}
                         >
-                          {u.is_active ? 'Aktif' : 'Nonaktif'}
+                          {u.is_active ? tr('Aktif', 'Active') : tr('Nonaktif', 'Inactive')}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -391,7 +392,7 @@ export default function PenggunaPage() {
                             type="button"
                             onClick={() => openEditModal(u)}
                             className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors"
-                            title="Edit Pengguna / Reset Password"
+                            title={tr('Edit Pengguna / Reset Password', 'Edit User / Reset Password')}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -400,7 +401,7 @@ export default function PenggunaPage() {
                               type="button"
                               onClick={() => handleDeleteUser(u)}
                               className="p-1.5 rounded-lg bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-500 transition-colors"
-                              title="Hapus Pengguna"
+                              title={tr('Hapus Pengguna', 'Delete User')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -423,7 +424,7 @@ export default function PenggunaPage() {
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="text-base font-bold text-stone-900 flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-orange-600" />
-                <span>Tambah Pengguna Baru</span>
+                <span>{tr('Tambah Pengguna Baru', 'Add New User')}</span>
               </h3>
               <button
                 type="button"
@@ -441,7 +442,7 @@ export default function PenggunaPage() {
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: agus_a12"
+                    placeholder={tr('Contoh: agus_a12', 'Example: agus_a12')}
                     value={addForm.username}
                     onChange={(e) => setAddForm({ ...addForm, username: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -454,18 +455,18 @@ export default function PenggunaPage() {
                     onChange={(e) => setAddForm({ ...addForm, role: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 font-bold focus:outline-none focus:border-orange-500"
                   >
-                    <option value="warga">Warga (Read-Only)</option>
-                    <option value="admin">Bendahara (Admin Full)</option>
+                    <option value="warga">{tr('Warga (Read-Only)', 'Resident (Read-Only)')}</option>
+                    <option value="admin">{tr('Bendahara (Admin Full)', 'Treasurer (Full Admin)')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-stone-700 font-bold mb-1">Nama Lengkap *</label>
+                <label className="block text-stone-700 font-bold mb-1">{tr('Nama Lengkap *', 'Full Name *')}</label>
                 <input
                   type="text"
                   required
-                  placeholder="Contoh: Agus Setiawan"
+                  placeholder={tr('Contoh: Agus Setiawan', 'Example: Agus Setiawan')}
                   value={addForm.name}
                   onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -474,16 +475,16 @@ export default function PenggunaPage() {
 
               {addForm.role === 'warga' && (
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Blok Rumah Warga</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Blok Rumah Warga', 'Resident House Block')}</label>
                   <select
                     value={addForm.house_code}
                     onChange={(e) => setAddForm({ ...addForm, house_code: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 font-bold focus:outline-none focus:border-orange-500"
                   >
-                    <option value="">-- Pilih Blok Rumah --</option>
+                    <option value="">{tr('-- Pilih Blok Rumah --', '-- Select House Block --')}</option>
                     {houses.map((h) => (
                       <option key={h.code} value={h.code}>
-                        Blok {h.code} ({h.currentResident?.name || 'Tanpa Nama'})
+                        {tr('Blok', 'Block')} {h.code} ({h.currentResident?.name || tr('Tanpa Nama', 'No Name')})
                       </option>
                     ))}
                   </select>
@@ -492,7 +493,7 @@ export default function PenggunaPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">No. WhatsApp / Telepon</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('No. WhatsApp / Telepon', 'WhatsApp / Phone No.')}</label>
                   <input
                     type="text"
                     placeholder="08123456789"
@@ -502,10 +503,10 @@ export default function PenggunaPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Email (Opsional)</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Email (Opsional)', 'Email (Optional)')}</label>
                   <input
                     type="email"
-                    placeholder="nama@email.com"
+                    placeholder={tr('nama@email.com', 'name@email.com')}
                     value={addForm.email}
                     onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -514,11 +515,11 @@ export default function PenggunaPage() {
               </div>
 
               <div>
-                <label className="block text-stone-700 font-bold mb-1">Password Awal * (Min 6 karakter)</label>
+                <label className="block text-stone-700 font-bold mb-1">{tr('Password Awal * (Min 6 karakter)', 'Initial Password * (Min 6 characters)')}</label>
                 <input
                   type="password"
                   required
-                  placeholder="Minimal 6 karakter"
+                  placeholder={tr('Minimal 6 karakter', 'At least 6 characters')}
                   value={addForm.password}
                   onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -531,14 +532,14 @@ export default function PenggunaPage() {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium cursor-pointer"
                 >
-                  Batal
+                  {tr('Batal', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-sm cursor-pointer"
                 >
-                  {saving ? 'Menyimpan...' : 'Simpan Pengguna'}
+                  {saving ? tr('Menyimpan...', 'Saving...') : tr('Simpan Pengguna', 'Save User')}
                 </button>
               </div>
             </form>
@@ -552,7 +553,7 @@ export default function PenggunaPage() {
           <div className="bg-white border border-stone-200 rounded-3xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div>
-                <h3 className="text-base font-bold text-stone-900">Edit Akun Pengguna</h3>
+                <h3 className="text-base font-bold text-stone-900">{tr('Edit Akun Pengguna', 'Edit User Account')}</h3>
                 <p className="text-xs text-stone-400">Username: @{editingUser.username}</p>
               </div>
               <button
@@ -567,7 +568,7 @@ export default function PenggunaPage() {
             <form onSubmit={handleUpdateUser} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Nama Lengkap</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Nama Lengkap', 'Full Name')}</label>
                   <input
                     type="text"
                     required
@@ -577,30 +578,30 @@ export default function PenggunaPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Peran (Role)</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Peran (Role)', 'Role')}</label>
                   <select
                     value={editForm.role}
                     onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 font-bold focus:outline-none focus:border-orange-500"
                   >
-                    <option value="warga">Warga</option>
-                    <option value="admin">Bendahara (Admin)</option>
+                    <option value="warga">{tr('Warga', 'Resident')}</option>
+                    <option value="admin">{tr('Bendahara (Admin)', 'Treasurer (Admin)')}</option>
                   </select>
                 </div>
               </div>
 
               {editForm.role === 'warga' && (
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">Blok Rumah Warga</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('Blok Rumah Warga', 'Resident House Block')}</label>
                   <select
                     value={editForm.house_code}
                     onChange={(e) => setEditForm({ ...editForm, house_code: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 font-bold focus:outline-none focus:border-orange-500"
                   >
-                    <option value="">-- Pilih Blok Rumah --</option>
+                    <option value="">{tr('-- Pilih Blok Rumah --', '-- Select House Block --')}</option>
                     {houses.map((h) => (
                       <option key={h.code} value={h.code}>
-                        Blok {h.code} ({h.currentResident?.name || 'Tanpa Nama'})
+                        {tr('Blok', 'Block')} {h.code} ({h.currentResident?.name || tr('Tanpa Nama', 'No Name')})
                       </option>
                     ))}
                   </select>
@@ -609,7 +610,7 @@ export default function PenggunaPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-stone-700 font-bold mb-1">No. WhatsApp</label>
+                  <label className="block text-stone-700 font-bold mb-1">{tr('No. WhatsApp', 'WhatsApp No.')}</label>
                   <input
                     type="text"
                     value={editForm.phone}
@@ -638,7 +639,7 @@ export default function PenggunaPage() {
                   className="rounded border-stone-300 text-orange-600 focus:ring-orange-500"
                 />
                 <label htmlFor="userActive" className="text-stone-700 font-bold cursor-pointer">
-                  Akun Aktif (Bisa Login ke Aplikasi)
+                  {tr('Akun Aktif (Bisa Login ke Aplikasi)', 'Active Account (Can Log In to the App)')}
                 </label>
               </div>
 
@@ -646,11 +647,11 @@ export default function PenggunaPage() {
               <div className="pt-2 border-t border-stone-100">
                 <label className="block text-stone-700 font-bold mb-1 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-orange-600" />
-                  <span>Reset Password Baru (Kosongkan jika tidak ingin mengubah)</span>
+                  <span>{tr('Reset Password Baru (Kosongkan jika tidak ingin mengubah)', 'Reset to New Password (Leave blank to keep the current one)')}</span>
                 </label>
                 <input
                   type="password"
-                  placeholder="Masukkan password baru..."
+                  placeholder={tr('Masukkan password baru...', 'Enter a new password...')}
                   value={editForm.newPassword}
                   onChange={(e) => setEditForm({ ...editForm, newPassword: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
@@ -663,14 +664,14 @@ export default function PenggunaPage() {
                   onClick={() => setShowEditModal(false)}
                   className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium cursor-pointer"
                 >
-                  Batal
+                  {tr('Batal', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold shadow-sm cursor-pointer"
                 >
-                  {saving ? 'Menyimpan...' : 'Perbarui Pengguna'}
+                  {saving ? tr('Menyimpan...', 'Saving...') : tr('Perbarui Pengguna', 'Update User')}
                 </button>
               </div>
             </form>

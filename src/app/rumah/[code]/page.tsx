@@ -25,11 +25,13 @@ import {
 } from '@/lib/format';
 import { exportStatementToPdf } from '@/lib/export-pdf';
 import { useRole } from '@/context/RoleContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function DetailRumahPage() {
   const params = useParams();
   const router = useRouter();
   const { role, isAdmin } = useRole();
+  const { language, tr } = useLanguage();
 
   const houseCode = String(params.code || '').toUpperCase();
   const [data, setData] = useState<any>(null);
@@ -56,7 +58,7 @@ export default function DetailRumahPage() {
   if (loading) {
     return (
       <div className="py-24 text-center text-stone-400 text-sm">
-        Memuat data rumah Blok {houseCode}...
+        {tr(`Memuat data rumah Blok ${houseCode}...`, `Loading house data for Block ${houseCode}...`)}
       </div>
     );
   }
@@ -65,13 +67,13 @@ export default function DetailRumahPage() {
     return (
       <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-4">
         <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto" />
-        <h2 className="text-xl font-bold text-stone-900">Rumah Blok {houseCode} Tidak Ditemukan</h2>
+        <h2 className="text-xl font-bold text-stone-900">{tr(`Rumah Blok ${houseCode} Tidak Ditemukan`, `House Block ${houseCode} Not Found`)}</h2>
         <button
           type="button"
           onClick={() => router.push('/rumah')}
           className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-bold"
         >
-          Kembali ke Daftar Rumah
+          {tr('Kembali ke Daftar Rumah', 'Back to House List')}
         </button>
       </div>
     );
@@ -108,21 +110,22 @@ export default function DetailRumahPage() {
           <button
             type="button"
             onClick={() => router.back()}
+            aria-label={tr('Kembali', 'Back')}
             className="p-2 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black text-stone-900">Blok {house.code}</h1>
+              <h1 className="text-xl sm:text-2xl font-black text-stone-900">{tr('Blok', 'Block')} {house.code}</h1>
               {house.is_merged && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                  Unit Gabungan
+                  {tr('Unit Gabungan', 'Merged Unit')}
                 </span>
               )}
             </div>
             <p className="text-xs text-stone-500">
-              Penghuni: <strong className="text-stone-800">{activeResident?.name || 'Kosong / Developer'}</strong> • Serah Terima: {house.handover_date ? formatTanggal(house.handover_date) : '-'}
+              {tr('Penghuni', 'Resident')}: <strong className="text-stone-800">{activeResident?.name || tr('Kosong / Developer', 'Vacant / Developer')}</strong> • {tr('Serah Terima', 'Handover')}: {house.handover_date ? formatTanggal(house.handover_date, true, language) : '-'}
             </p>
           </div>
         </div>
@@ -138,7 +141,7 @@ export default function DetailRumahPage() {
                 : 'text-stone-500 hover:text-stone-900'
             }`}
           >
-            Riwayat & Timeline
+            {tr('Riwayat & Timeline', 'History & Timeline')}
           </button>
           <button
             type="button"
@@ -149,7 +152,7 @@ export default function DetailRumahPage() {
                 : 'text-stone-500 hover:text-stone-900'
             }`}
           >
-            Surat Tagihan
+            {tr('Surat Tagihan', 'Billing Statement')}
           </button>
         </div>
       </div>
@@ -157,19 +160,19 @@ export default function DetailRumahPage() {
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-stone-200 p-4 rounded-2xl shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-stone-500">Total Tunggakan Belum Bayar</span>
+          <span className="text-[11px] font-bold uppercase text-stone-500">{tr('Total Tunggakan Belum Bayar', 'Total Unpaid Arrears')}</span>
           <div className="text-xl font-black text-rose-600 mt-1">
             {formatRupiah(data.totalOwed)}
           </div>
         </div>
         <div className="bg-white border border-stone-200 p-4 rounded-2xl shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-stone-500">Saldo Kredit (Lebih Bayar)</span>
+          <span className="text-[11px] font-bold uppercase text-stone-500">{tr('Saldo Kredit (Lebih Bayar)', 'Credit Balance (Overpayment)')}</span>
           <div className="text-xl font-black text-emerald-600 mt-1">
             {formatRupiah(data.totalCredit)}
           </div>
         </div>
         <div className="bg-white border border-orange-200 bg-orange-50/40 p-4 rounded-2xl shadow-sm">
-          <span className="text-[11px] font-bold uppercase text-orange-700">Kewajiban Bersih</span>
+          <span className="text-[11px] font-bold uppercase text-orange-700">{tr('Kewajiban Bersih', 'Net Obligation')}</span>
           <div className="text-xl font-black text-stone-900 mt-1">
             {formatRupiah(data.netOutstanding)}
           </div>
@@ -183,7 +186,7 @@ export default function DetailRumahPage() {
           <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-2">
               <History className="w-4 h-4 text-orange-600" />
-              <span>Riwayat Penghuni (Occupancy History)</span>
+              <span>{tr('Riwayat Penghuni (Occupancy History)', 'Occupancy History')}</span>
             </h3>
             <div className="divide-y divide-stone-100">
               {residents.map((r: any, idx: number) => (
@@ -193,14 +196,14 @@ export default function DetailRumahPage() {
                     {r.phone && <span className="text-stone-500 ml-2">({r.phone})</span>}
                   </div>
                   <div className="text-stone-500 flex items-center gap-2">
-                    <span>Mulai: {formatTanggal(r.start_date)}</span>
+                    <span>{tr('Mulai', 'Since')}: {formatTanggal(r.start_date, true, language)}</span>
                     {r.is_active ? (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                        Aktif
+                        {tr('Aktif', 'Active')}
                       </span>
                     ) : (
                       <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 text-[10px]">
-                        Terdahulu
+                        {tr('Terdahulu', 'Former')}
                       </span>
                     )}
                   </div>
@@ -213,11 +216,11 @@ export default function DetailRumahPage() {
           <div className="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-emerald-600" />
-              <span>Riwayat Pembayaran Diterima</span>
+              <span>{tr('Riwayat Pembayaran Diterima', 'Payments Received')}</span>
             </h3>
 
             {timeline.payments.length === 0 ? (
-              <p className="text-xs text-stone-400 py-6 text-center">Belum ada riwayat pembayaran tercatat.</p>
+              <p className="text-xs text-stone-400 py-6 text-center">{tr('Belum ada riwayat pembayaran tercatat.', 'No payment history recorded yet.')}</p>
             ) : (
               <div className="space-y-3">
                 {timeline.payments.map((p: any) => (
@@ -227,7 +230,7 @@ export default function DetailRumahPage() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="font-black text-stone-900">{formatTanggal(p.date)}</span>
+                        <span className="font-black text-stone-900">{formatTanggal(p.date, true, language)}</span>
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-stone-200 text-stone-700 font-medium">
                           {p.method.toUpperCase()}
                         </span>
@@ -238,7 +241,7 @@ export default function DetailRumahPage() {
                     </div>
 
                     <div className="text-stone-600">
-                      Pembayar: <strong className="text-stone-900">{p.payer_name}</strong>
+                      {tr('Pembayar', 'Payer')}: <strong className="text-stone-900">{p.payer_name}</strong>
                       {p.note && <span className="ml-2 italic text-stone-500">• {p.note}</span>}
                     </div>
 
@@ -250,7 +253,7 @@ export default function DetailRumahPage() {
                             key={aIdx}
                             className="inline-flex items-center gap-1 text-[10px] bg-white text-stone-700 px-2 py-1 rounded-md border border-stone-200 shadow-2xs"
                           >
-                            <span>{formatBulanTahun(a.year_month, true)} ({a.component_name}):</span>
+                            <span>{formatBulanTahun(a.year_month, true, language)} ({a.component_name}):</span>
                             <strong className="text-emerald-700">{formatRupiah(a.amount)}</strong>
                           </span>
                         ))}
@@ -275,7 +278,7 @@ export default function DetailRumahPage() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>Kirim via WhatsApp</span>
+                <span>{tr('Kirim via WhatsApp', 'Send via WhatsApp')}</span>
               </button>
             )}
             <button
@@ -284,12 +287,12 @@ export default function DetailRumahPage() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm shadow-orange-600/20 transition-colors cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Cetak / Unduh PDF Tagihan</span>
+              <span>{tr('Cetak / Unduh PDF Tagihan', 'Print / Download Bill PDF')}</span>
             </button>
           </div>
 
-          {/* Printable Statement Sheet */}
-          <div className="bg-white text-stone-900 rounded-2xl p-8 shadow-sm space-y-6 border border-stone-200">
+          {/* Printable Statement Sheet: sent to residents, always Indonesian */}
+          <div lang="id" className="bg-white text-stone-900 rounded-2xl p-8 shadow-sm space-y-6 border border-stone-200">
             {/* Header */}
             <div className="text-center space-y-1 border-b-2 border-stone-800 pb-4">
               <h2 className="text-xl font-black text-stone-900 tracking-wide uppercase">
@@ -340,7 +343,7 @@ export default function DetailRumahPage() {
                 <thead className="bg-stone-100 font-bold text-stone-800">
                   <tr>
                     <th className="border border-stone-300 px-3 py-2 text-center w-8">No</th>
-                    <th className="border border-stone-300 px-3 py-2">Periode Dues</th>
+                    <th className="border border-stone-300 px-3 py-2">Periode Iuran</th>
                     <th className="border border-stone-300 px-3 py-2">Komponen</th>
                     <th className="border border-stone-300 px-3 py-2 text-right">Tagihan</th>
                     <th className="border border-stone-300 px-3 py-2 text-right">Terbayar</th>

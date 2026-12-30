@@ -37,7 +37,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const { user, role, setRole, selectedHouseCode, setSelectedHouseCode, isAdmin, logout } = useRole();
   const { theme, toggleTheme, isDark } = useTheme();
-  const { language, toggleLanguage, t } = useLanguage();
+  const { language, toggleLanguage, t, tr } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export default function Navbar() {
 
   const wargaNavItems = [
     { label: t('nav.dashboard'), href: '/', icon: Home },
-    { label: `${language === 'en' ? 'House' : 'Iuran Rumah'} Blok ${selectedHouseCode}`, href: `/rumah/${selectedHouseCode}`, icon: Building },
+    { label: `${tr('Iuran Rumah Blok', 'House Block')} ${selectedHouseCode}`, href: `/rumah/${selectedHouseCode}`, icon: Building },
     { label: language === 'en' ? 'Public Reports' : 'Laporan Publik', href: '/laporan', icon: FileText },
     { label: language === 'en' ? 'Resident Ledger' : 'Buku Kas Warga', href: '/buku-kas', icon: BookOpen },
   ];
@@ -285,7 +285,7 @@ export default function Navbar() {
                   href="/login"
                   className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-orange-600 text-white font-bold text-xs hover:bg-orange-700 transition-colors"
                 >
-                  Masuk
+                  {tr('Masuk', 'Sign In')}
                 </Link>
               )}
 
@@ -313,7 +313,7 @@ export default function Navbar() {
                 className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-200 font-bold text-xs cursor-pointer"
               >
                 {isDark ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-stone-600" />}
-                <span>{isDark ? 'Mode Terang' : 'Mode Gelap'}</span>
+                <span>{isDark ? tr('Mode Terang', 'Light Mode') : tr('Mode Gelap', 'Dark Mode')}</span>
               </button>
               <button
                 type="button"
@@ -335,7 +335,7 @@ export default function Navbar() {
                   <div>
                     <div className="font-extrabold text-stone-900 dark:text-white">{user.name}</div>
                     <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                      @{user.username} {user.house_code ? `• Blok ${user.house_code}` : '• Pengurus'}
+                      @{user.username} {user.house_code ? `• ${tr('Blok', 'Block')} ${user.house_code}` : `• ${tr('Pengurus', 'Board')}`}
                     </div>
                   </div>
                 </div>
@@ -345,7 +345,7 @@ export default function Navbar() {
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-[11px] font-bold cursor-pointer"
                 >
                   <LogOut className="w-3 h-3" />
-                  <span>Keluar</span>
+                  <span>{t('nav.logout')}</span>
                 </button>
               </div>
             )}
@@ -359,7 +359,7 @@ export default function Navbar() {
                   className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm shadow-orange-600/20"
                 >
                   <CreditCard className="w-4 h-4" />
-                  <span>+ Catat Bayar</span>
+                  <span>{t('nav.pay')}</span>
                 </Link>
                 <Link
                   href="/pengeluaran"
@@ -367,7 +367,7 @@ export default function Navbar() {
                   className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs border border-stone-200 dark:border-stone-700"
                 >
                   <Receipt className="w-4 h-4 text-stone-600 dark:text-stone-400" />
-                  <span>+ Pengeluaran</span>
+                  <span>+ {t('nav.expense')}</span>
                 </Link>
               </div>
             )}
@@ -375,7 +375,7 @@ export default function Navbar() {
             {/* Navigation Groups */}
             <div className="space-y-1 pt-1">
               <span className="text-[10px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block px-2 mb-1">
-                Menu Utama
+                {t('footer.main_menu')}
               </span>
               {(isAdmin ? primaryNavItems : wargaNavItems).map((item) => {
                 const Icon = item.icon;
@@ -401,7 +401,7 @@ export default function Navbar() {
             {isAdmin && (
               <div className="space-y-1 pt-2 border-t border-stone-100 dark:border-stone-800">
                 <span className="text-[10px] font-bold text-stone-400 dark:text-stone-500 uppercase tracking-wider block px-2 mb-1">
-                  Alat Lainnya & Pengaturan
+                  {tr('Alat Lainnya & Pengaturan', 'Other Tools & Settings')}
                 </span>
                 {secondaryNavItems.map((item) => {
                   const Icon = item.icon;
@@ -462,7 +462,7 @@ export default function Navbar() {
               href="/pembayaran"
               onClick={() => setMobileMenuOpen(false)}
               className="flex flex-col items-center justify-center -mt-5 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-600/35 border-2 border-white dark:border-stone-900 hover:scale-105 active:scale-95 transition-all"
-              title="Catat Pembayaran"
+              title={tr('Catat Pembayaran', 'Record Payment')}
             >
               <Plus className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
             </Link>

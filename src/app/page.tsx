@@ -23,17 +23,17 @@ import {
   BookOpen,
   RotateCcw,
 } from 'lucide-react';
-import { formatRupiah, formatBulanTahun } from '@/lib/format';
+import { formatRupiah, formatBulanTahun, monthName } from '@/lib/format';
 import { useRole } from '@/context/RoleContext';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function DashboardPage() {
   const { role, selectedHouseCode, isAdmin } = useRole();
-  const { language, t } = useLanguage();
+  const { language, t, tr } = useLanguage();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -50,8 +50,7 @@ export default function DashboardPage() {
       const json = await res.json();
       if (json.success) {
         setData(json);
-        const updateTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        setLastUpdated(`${updateTime} WIB`);
+        setLastUpdated(new Date());
       }
     } catch (err) {
       console.error('Failed to load dashboard:', err);
@@ -125,6 +124,8 @@ export default function DashboardPage() {
   const collectionRate = thisMonth.collectionRate || { billed: 0, paid: 0, percentage: 0 };
   const arrears = data?.arrears || [];
   const chartData = data?.chartData || [];
+  // The API names months in Indonesian, so name them here from the number
+  const thisMonthName = data ? monthName(currentMonth, language) : '';
 
   return (
     <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
@@ -144,7 +145,7 @@ export default function DashboardPage() {
               {lastUpdated && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-stone-400 dark:text-stone-400 font-medium bg-stone-100/80 dark:bg-stone-800/80 px-2 py-0.5 rounded-md border border-stone-200/60 dark:border-stone-700/60">
                   <Clock className="w-3 h-3 text-stone-400" />
-                  <span>{language === 'en' ? 'Updated:' : 'Diperbarui:'} {lastUpdated}</span>
+                  <span>{tr('Diperbarui:', 'Updated:')} {lastUpdated.toLocaleTimeString(language === 'en' ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} WIB</span>
                 </span>
               )}
             </div>
@@ -206,7 +207,7 @@ export default function DashboardPage() {
           <div className="mt-2 text-xs text-stone-500 dark:text-stone-400 flex items-center justify-between gap-1.5 font-medium">
             <span className="text-stone-400 dark:text-stone-500">{language === 'en' ? 'Published up to' : 'Dipublikasikan s/d'}:</span>
             <span className="font-bold text-stone-700 dark:text-stone-300">
-              {data?.publishedThrough ? formatBulanTahun(data.publishedThrough) : (language === 'en' ? 'None yet' : 'Belum ada')}
+              {data?.publishedThrough ? formatBulanTahun(data.publishedThrough, false, language) : (language === 'en' ? 'None yet' : 'Belum ada')}
             </span>
           </div>
         </div>
@@ -214,7 +215,7 @@ export default function DashboardPage() {
         {/* This Month's Income */}
         <div className="bg-white dark:bg-[#161822] border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:border-emerald-200 dark:hover:border-emerald-800/60 transition-colors">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.income')} {thisMonth.monthName}{draftSuffix}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.income')} {thisMonthName}{draftSuffix}</span>
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-900/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -235,7 +236,7 @@ export default function DashboardPage() {
         {/* This Month's Expenses */}
         <div className="bg-white dark:bg-[#161822] border border-stone-200/80 dark:border-stone-800 rounded-2xl p-4 sm:p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:border-rose-200 dark:hover:border-rose-800/60 transition-colors">
           <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.expense')} {thisMonth.monthName}{draftSuffix}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-400">{t('dash.expense')} {thisMonthName}{draftSuffix}</span>
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/70 dark:border-rose-900/60 flex items-center justify-center text-rose-600 dark:text-rose-400">
               <TrendingDown className="w-4 h-4" />
             </div>
@@ -285,14 +286,14 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between px-4 py-2.5 rounded-2xl bg-white dark:bg-[#161822] border border-stone-200/90 dark:border-stone-800 shadow-[0_1px_4px_rgba(0,0,0,0.02)] gap-2 text-xs">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="shrink-0 px-2.5 py-0.5 rounded-lg bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-400 text-[10px] font-black uppercase tracking-wider border border-orange-200 dark:border-orange-900/60">
-              Transaksi Terakhir {thisMonth.monthName}
+              {tr('Transaksi Terakhir', 'Latest Transaction,')} {thisMonthName}
             </span>
             <span className="font-semibold text-stone-800 dark:text-stone-200 truncate">
               {thisMonth.lastTransaction.date} • {thisMonth.lastTransaction.description}
             </span>
           </div>
           <div className="flex items-center gap-1.5 self-end sm:self-auto shrink-0">
-            <span className="text-stone-400 dark:text-stone-500 text-[11px]">Nominal:</span>
+            <span className="text-stone-400 dark:text-stone-500 text-[11px]">{tr('Nominal:', 'Amount:')}</span>
             <span className={`font-black text-xs ${thisMonth.lastTransaction.type === 'masuk' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               {thisMonth.lastTransaction.type === 'masuk' ? '+' : '-'}{formatRupiah(thisMonth.lastTransaction.amount)}
             </span>
@@ -373,19 +374,19 @@ export default function DashboardPage() {
                         {/* Tooltip positioned safely above without clipping */}
                         <div className={`absolute -top-16 ${tooltipPosition} w-max whitespace-nowrap hidden group-hover:flex flex-col gap-0.5 bg-stone-900/95 dark:bg-stone-900 backdrop-blur-md text-[11px] text-white py-2 px-3 rounded-xl shadow-2xl z-30 pointer-events-none border border-stone-700/60 min-w-[135px]`}>
                           <div className="font-extrabold text-stone-200 border-b border-stone-800 pb-1 mb-1 flex items-center justify-between gap-2">
-                            <span>{item.month} {currentYear}</span>
-                            {isCurrentMonth && <span className="text-[10px] text-orange-400 font-bold">(Bulan Ini)</span>}
+                            <span>{monthName(item.monthNum, language, true)} {currentYear}</span>
+                            {isCurrentMonth && <span className="text-[10px] text-orange-400 font-bold">{tr('(Bulan Ini)', '(This Month)')}</span>}
                           </div>
                           <div className="flex items-center justify-between gap-3 text-emerald-400 font-bold">
-                            <span>Masuk:</span>
+                            <span>{t('dash.in')}:</span>
                             <span>+{formatRupiah(item.pemasukan)}</span>
                           </div>
                           <div className="flex items-center justify-between gap-3 text-rose-400 font-bold">
-                            <span>Keluar:</span>
+                            <span>{t('dash.out')}:</span>
                             <span>-{formatRupiah(item.pengeluaran)}</span>
                           </div>
                           <div className="flex items-center justify-between gap-3 text-stone-300 font-semibold border-t border-stone-800 pt-1 mt-1 text-[10px]">
-                            <span>{item.published ? 'Saldo Kas:' : 'Saldo (Draft):'}</span>
+                            <span>{item.published ? tr('Saldo Kas:', 'Cash Balance:') : tr('Saldo (Draft):', 'Balance (Draft):')}</span>
                             <span>{formatRupiah(item.saldo)}</span>
                           </div>
                           {/* Little Down Arrow */}
@@ -398,13 +399,13 @@ export default function DashboardPage() {
                           <div
                             className="w-1/2 max-w-[18px] bg-emerald-500 hover:bg-emerald-600 rounded-t-md transition-all shadow-xs"
                             style={{ height: `${masukPct}%` }}
-                            title={`${item.month} Masuk: ${formatRupiah(item.pemasukan)}`}
+                            title={`${monthName(item.monthNum, language, true)} ${t('dash.in')}: ${formatRupiah(item.pemasukan)}`}
                           ></div>
                           {/* Pengeluaran (Merah) */}
                           <div
                             className="w-1/2 max-w-[18px] bg-rose-500 hover:bg-rose-600 rounded-t-md transition-all shadow-xs"
                             style={{ height: `${keluarPct}%` }}
-                            title={`${item.month} Keluar: ${formatRupiah(item.pengeluaran)}`}
+                            title={`${monthName(item.monthNum, language, true)} ${t('dash.out')}: ${formatRupiah(item.pengeluaran)}`}
                           ></div>
                         </div>
 
@@ -412,7 +413,7 @@ export default function DashboardPage() {
                         <span className={`absolute top-full inset-x-0 mt-1.5 flex justify-center text-[8px] min-[360px]:text-[9px] sm:text-xs tracking-tighter sm:tracking-normal font-bold ${
                           isCurrentMonth ? 'text-orange-600 dark:text-orange-400 font-black' : 'text-stone-500 dark:text-stone-400'
                         }`}>
-                          {item.month}
+                          {monthName(item.monthNum, language, true)}
                         </span>
                       </div>
                     );
@@ -466,10 +467,10 @@ export default function DashboardPage() {
                         </div>
                         <div>
                           <div className="text-xs font-bold text-stone-900 dark:text-stone-100 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
-                            Blok {item.houseCode}
+                            {tr('Blok', 'Block')} {item.houseCode}
                           </div>
                           <div className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
-                            {item.monthsOwed.length} bulan: {item.monthsOwed.slice(0, 2).map((m: string) => formatBulanTahun(m, true)).join(', ')}
+                            {item.monthsOwed.length} {tr('bulan', 'months')}: {item.monthsOwed.slice(0, 2).map((m: string) => formatBulanTahun(m, true, language)).join(', ')}
                             {item.monthsOwed.length > 2 && '...'}
                           </div>
                         </div>
@@ -478,7 +479,7 @@ export default function DashboardPage() {
                         <div className="text-xs font-black text-rose-600 dark:text-rose-400">
                           {formatRupiah(item.totalOwed)}
                         </div>
-                        <span className="text-[10px] text-orange-600 dark:text-orange-400 font-semibold group-hover:underline">Lihat Detail →</span>
+                        <span className="text-[10px] text-orange-600 dark:text-orange-400 font-semibold group-hover:underline">{tr('Lihat Detail', 'View Details')} →</span>
                       </div>
                     </Link>
                   ))

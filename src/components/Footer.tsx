@@ -22,7 +22,7 @@ import { useTheme } from '@/context/ThemeContext';
 
 export default function Footer() {
   const pathname = usePathname();
-  const { language, toggleLanguage, t } = useLanguage();
+  const { language, toggleLanguage, t, tr } = useLanguage();
   const { theme, toggleTheme, isDark } = useTheme();
 
   // Hide footer on login page
@@ -158,7 +158,7 @@ export default function Footer() {
                     Rizqi Ahmad Fauzi
                   </span>
                   <span className="text-[10px] font-bold text-orange-700 dark:text-orange-300 bg-orange-100/70 dark:bg-orange-950/70 px-1.5 py-0.5 rounded">
-                    Blok A18
+                    {tr('Blok', 'Block')} A18
                   </span>
                 </div>
                 <span className="text-orange-600 dark:text-orange-400 font-bold block text-[10px] uppercase tracking-wider">
@@ -173,7 +173,7 @@ export default function Footer() {
                     Yanwar Yusuf Rukmana
                   </span>
                   <span className="text-[10px] font-bold text-stone-700 dark:text-stone-300 bg-stone-200/70 dark:bg-stone-700/70 px-1.5 py-0.5 rounded">
-                    Blok A5
+                    {tr('Blok', 'Block')} A5
                   </span>
                 </div>
                 <span className="text-stone-600 dark:text-stone-400 font-semibold block text-[10px] uppercase tracking-wider">
@@ -188,7 +188,7 @@ export default function Footer() {
                     Eko Agung Prabowo
                   </span>
                   <span className="text-[10px] font-bold text-stone-700 dark:text-stone-300 bg-stone-200/70 dark:bg-stone-700/70 px-1.5 py-0.5 rounded">
-                    Blok A1
+                    {tr('Blok', 'Block')} A1
                   </span>
                 </div>
                 <span className="text-stone-600 dark:text-stone-400 font-semibold block text-[10px] uppercase tracking-wider">
@@ -224,7 +224,7 @@ export default function Footer() {
               className="hover:text-orange-600 transition-colors flex items-center gap-1 font-bold cursor-pointer"
             >
               {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+              <span>{isDark ? tr('Mode Terang', 'Light Mode') : tr('Mode Gelap', 'Dark Mode')}</span>
             </button>
             <span>•</span>
             <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 font-bold text-[10px]">

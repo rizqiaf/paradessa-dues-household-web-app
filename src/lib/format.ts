@@ -51,27 +51,43 @@ export const BULAN_INDONESIA_SHORT: Record<number, string> = {
   12: 'Des',
 };
 
+const MONTHS_EN = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/** Month name for 1-12 in the UI language. Server code and exports stay Indonesian. */
+export function monthName(month: number, lang: 'id' | 'en' = 'id', short = false): string {
+  if (lang === 'en') {
+    const name = MONTHS_EN[month - 1];
+    return short ? name?.slice(0, 3) : name;
+  }
+  return (short ? BULAN_INDONESIA_SHORT : BULAN_INDONESIA)[month];
+}
+
+const FEE_COMPONENTS_EN: Record<string, string> = { Pokok: 'Base Fee', Air: 'Water', Sampah: 'Garbage' };
+
+/** Display name of a stored fee component; unknown (user-added) names are shown as they are. */
+export function feeComponentName(name: string, lang: 'id' | 'en'): string {
+  return lang === 'en' ? FEE_COMPONENTS_EN[name] ?? name : name;
+}
+
 // Format date to "23 Sep 2026" or "23 September 2026"
-export function formatTanggal(dateStr: string | Date | null | undefined, short = true): string {
+export function formatTanggal(dateStr: string | Date | null | undefined, short = true, lang: 'id' | 'en' = 'id'): string {
   if (!dateStr) return '-';
   const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
   if (isNaN(d.getTime())) return String(dateStr);
-  const day = d.getDate();
-  const month = d.getMonth() + 1;
-  const year = d.getFullYear();
-  const monthName = short ? BULAN_INDONESIA_SHORT[month] : BULAN_INDONESIA[month];
-  return `${day} ${monthName} ${year}`;
+  return `${d.getDate()} ${monthName(d.getMonth() + 1, lang, short)} ${d.getFullYear()}`;
 }
 
 // Format year-month "2026-09" to "September 2026"
-export function formatBulanTahun(yearMonth: string, short = false): string {
+export function formatBulanTahun(yearMonth: string, short = false, lang: 'id' | 'en' = 'id'): string {
   if (!yearMonth) return '';
   const parts = yearMonth.split('-');
   if (parts.length < 2) return yearMonth;
   const y = parseInt(parts[0], 10);
   const m = parseInt(parts[1], 10);
-  const monthName = short ? BULAN_INDONESIA_SHORT[m] : BULAN_INDONESIA[m];
-  return `${monthName} ${y}`;
+  return `${monthName(m, lang, short)} ${y}`;
 }
 
 // Normalize house codes:

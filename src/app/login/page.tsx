@@ -156,7 +156,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   const { isDark, toggleTheme } = useTheme();
-  const { language, toggleLanguage } = useLanguage();
+  const { language, toggleLanguage, t } = useLanguage();
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-[#fbfbfa] dark:bg-[#0c0d12] text-stone-900 dark:text-stone-100 transition-colors duration-200 relative">
@@ -166,7 +166,7 @@ export default function LoginPage() {
           type="button"
           onClick={toggleLanguage}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#161822] text-stone-700 dark:text-stone-200 border border-stone-200/90 dark:border-stone-800 text-xs font-bold hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer shadow-xs"
-          title={language === 'en' ? 'Switch to Indonesia' : 'Switch to English'}
+          title={language === 'en' ? 'Switch to Indonesian' : 'Ganti ke bahasa Inggris'}
         >
           <Globe className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
           <span className="uppercase text-[11px]">{language === 'id' ? 'English (EN)' : 'Indonesia (ID)'}</span>
@@ -176,7 +176,7 @@ export default function LoginPage() {
           type="button"
           onClick={toggleTheme}
           className="p-2 rounded-xl bg-white dark:bg-[#161822] text-stone-700 dark:text-stone-200 border border-stone-200/90 dark:border-stone-800 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors cursor-pointer shadow-xs"
-          title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+          title={isDark ? t('theme.toggle_light') : t('theme.toggle_dark')}
           aria-label="Toggle theme"
         >
           {isDark ? (

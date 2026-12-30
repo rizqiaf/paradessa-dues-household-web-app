@@ -12,9 +12,11 @@ import {
   DollarSign,
   UserCheck,
 } from 'lucide-react';
-import { formatRupiah, BULAN_INDONESIA } from '@/lib/format';
+import { formatRupiah, monthName } from '@/lib/format';
+import { useLanguage } from '@/context/LanguageContext';
 
 export default function RekapSampahPage() {
+  const { language, tr } = useLanguage();
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [data, setData] = useState<any>(null);
@@ -48,10 +50,10 @@ export default function RekapSampahPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-stone-950 flex items-center gap-2">
             <Trash2 className="w-7 h-7 text-orange-600" />
-            <span>Rekap Pengelolaan Sampah Warga</span>
+            <span>{tr('Rekap Pengelolaan Sampah Warga', 'Resident Garbage Management Summary')}</span>
           </h1>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Monitoring iuran sampah per rumah (Rp 50.000) dan pembayaran ke Pak Udin.
+            {tr('Monitoring iuran sampah per rumah (Rp 50.000) dan pembayaran ke Pak Udin.', 'Track garbage dues per house (Rp 50.000) and payments to Pak Udin.')}
           </p>
         </div>
 
@@ -65,7 +67,7 @@ export default function RekapSampahPage() {
             <ChevronLeft className="w-5 h-5" />
           </button>
           <span className="font-black text-stone-900 px-3 text-sm">
-            Tahun {selectedYear}
+            {tr('Tahun', 'Year')} {selectedYear}
           </span>
           <button
             type="button"
@@ -92,52 +94,52 @@ export default function RekapSampahPage() {
                   : 'bg-white border border-stone-200 text-stone-600 hover:text-stone-900 hover:bg-stone-50'
               }`}
             >
-              {m.monthName}
+              {monthName(m.month, language)}
             </button>
           );
         })}
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-stone-400 text-sm">Memuat data rekap sampah...</div>
+        <div className="py-20 text-center text-stone-400 text-sm">{tr('Memuat data rekap sampah...', 'Loading garbage summary...')}</div>
       ) : currentMonthData ? (
         <div className="space-y-6">
           {/* Month Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Total Collected */}
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-              <span className="text-[11px] font-bold uppercase text-stone-400">Total Iuran Terkumpul</span>
+              <span className="text-[11px] font-bold uppercase text-stone-400">{tr('Total Iuran Terkumpul', 'Total Dues Collected')}</span>
               <div className="text-2xl font-black text-emerald-600 mt-1">
                 {formatRupiah(currentMonthData.totalCollected)}
               </div>
               <div className="text-xs text-stone-500 mt-2 font-medium">
-                {currentMonthData.paidHousesCount} dari {currentMonthData.totalParticipating} rumah membayar
+                {currentMonthData.paidHousesCount} {tr('dari', 'of')} {currentMonthData.totalParticipating} {tr('rumah membayar', 'houses paid')}
               </div>
             </div>
 
             {/* Owed to Pak Udin */}
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-              <span className="text-[11px] font-bold uppercase text-stone-400">Kewajiban ke Pak Udin</span>
+              <span className="text-[11px] font-bold uppercase text-stone-400">{tr('Kewajiban ke Pak Udin', 'Owed to Pak Udin')}</span>
               <div className="text-2xl font-black text-stone-900 mt-1">
                 {formatRupiah(currentMonthData.owedToCollector)}
               </div>
               <div className="text-xs text-stone-500 mt-2 font-medium">
-                50.000 × {currentMonthData.totalParticipating} rumah ikut sampah
+                50.000 × {currentMonthData.totalParticipating} {tr('rumah ikut sampah', 'participating houses')}
               </div>
             </div>
 
             {/* Actual Payment Recorded in Expenses */}
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-              <span className="text-[11px] font-bold uppercase text-stone-400">Kas Keluar ke Pak Udin</span>
+              <span className="text-[11px] font-bold uppercase text-stone-400">{tr('Kas Keluar ke Pak Udin', 'Cash Paid to Pak Udin')}</span>
               <div className="text-2xl font-black text-rose-600 mt-1">
                 {formatRupiah(currentMonthData.actualPaidToCollector)}
               </div>
-              <div className="text-xs text-stone-500 mt-2 font-medium">Tercatat di pengeluaran bulan ini</div>
+              <div className="text-xs text-stone-500 mt-2 font-medium">{tr('Tercatat di pengeluaran bulan ini', 'Recorded in this month\'s expenses')}</div>
             </div>
 
             {/* Difference / Balance */}
             <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-[0_1px_4px_rgba(0,0,0,0.03)]">
-              <span className="text-[11px] font-bold uppercase text-stone-400">Selisih Kas / Subsidi</span>
+              <span className="text-[11px] font-bold uppercase text-stone-400">{tr('Selisih Kas / Subsidi', 'Cash Difference / Subsidy')}</span>
               <div
                 className={`text-2xl font-black mt-1 ${
                   currentMonthData.difference >= 0 ? 'text-emerald-600' : 'text-orange-600'
@@ -148,10 +150,10 @@ export default function RekapSampahPage() {
               </div>
               <div className="text-xs text-stone-500 mt-2 font-medium">
                 {currentMonthData.difference === 0
-                  ? 'Pas dengan kewajiban'
+                  ? tr('Pas dengan kewajiban', 'Matches the amount owed')
                   : currentMonthData.difference > 0
-                  ? 'Kelebihan / Kas lingkungan'
-                  : 'Disubsidi dari kas'}
+                  ? tr('Kelebihan / Kas lingkungan', 'Surplus / Neighborhood cash')
+                  : tr('Disubsidi dari kas', 'Subsidized from cash')}
               </div>
             </div>
           </div>
@@ -162,14 +164,14 @@ export default function RekapSampahPage() {
               <div>
                 <h3 className="text-base font-extrabold text-stone-900 flex items-center gap-2">
                   <UserCheck className="w-5 h-5 text-orange-600" />
-                  <span>Daftar Rumah Ikut Sampah ({currentMonthData.monthName} {selectedYear})</span>
+                  <span>{tr('Daftar Rumah Ikut Sampah', 'Houses in Garbage Service')} ({monthName(currentMonthData.month, language)} {selectedYear})</span>
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  Status pembayaran iuran sampah per rumah
+                  {tr('Status pembayaran iuran sampah per rumah', 'Garbage dues payment status per house')}
                 </p>
               </div>
               <span className="text-xs font-bold text-orange-800 bg-orange-50 px-3 py-1 rounded-full border border-orange-200 self-start sm:self-auto">
-                {currentMonthData.paidHousesCount} Lunas / {currentMonthData.totalParticipating} Total
+                {currentMonthData.paidHousesCount} {tr('Lunas', 'Paid')} / {currentMonthData.totalParticipating} {tr('Total', 'Total')}
               </span>
             </div>
 
@@ -186,7 +188,7 @@ export default function RekapSampahPage() {
                     }`}
                   >
                     <div>
-                      <div className="text-xs font-black text-stone-900">Blok {h.house_code}</div>
+                      <div className="text-xs font-black text-stone-900">{tr('Blok', 'Block')} {h.house_code}</div>
                       <div className="text-[11px] text-stone-500 font-medium truncate max-w-[120px]">
                         {h.resident_name || '-'}
                       </div>
@@ -195,12 +197,12 @@ export default function RekapSampahPage() {
                       {isPaid ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                           <CheckCircle2 className="w-3 h-3" />
-                          <span>Lunas</span>
+                          <span>{tr('Lunas', 'Paid')}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200">
                           <XCircle className="w-3 h-3" />
-                          <span>Belum</span>
+                          <span>{tr('Belum', 'Unpaid')}</span>
                         </span>
                       )}
                     </div>
