@@ -9,6 +9,7 @@ import { useLanguage } from '@/context/LanguageContext';
 interface Props {
   item: LedgerItem;
   categories: Array<{ id: string; name: string }>;
+  monthsOnly: boolean; // published month
   onClose: () => void;
   onSaved: (message: { id: string; en: string }) => void;
 }
@@ -39,7 +40,7 @@ export function categoryLabel(name: string, language: 'id' | 'en') {
   return (language === 'en' && CATEGORY_EN[name]) || name;
 }
 
-const INPUT = 'w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500';
+const INPUT = 'w-full px-3 py-2.5 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500 disabled:opacity-60 disabled:cursor-not-allowed';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -50,7 +51,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export default function EditTransactionModal({ item, categories, onClose, onSaved }: Props) {
+export default function EditTransactionModal({ item, categories, monthsOnly, onClose, onSaved }: Props) {
   const { language, tr } = useLanguage();
   const source = item.source_table;
   const url = `/api/ledger/${source}/${encodeURIComponent(item.source_id)}`;
@@ -130,12 +131,17 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
           !error && <p className="py-6 text-center text-stone-400">{tr('Memuat data...', 'Loading data...')}</p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
+            {monthsOnly && (
+              <p className="p-3 rounded-xl bg-stone-50 border border-stone-200 text-stone-600">
+                {tr('Bulan ini sudah dipublikasikan, jadi hanya bulan yang dibayar yang dapat diubah. Saldo kas tidak berubah.', 'This month is published, so only the covered months can be changed. Cash balances stay the same.')}
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field label={tr('Tanggal *', 'Date *')}>
-                <input type="date" required value={form.date} onChange={set('date')} className={INPUT} />
+                <input type="date" required value={form.date} disabled={monthsOnly} onChange={set('date')} className={INPUT} />
               </Field>
               <Field label={tr('Nominal (Rp) *', 'Amount (Rp) *')}>
-                <input type="number" required min={1} step={1} value={form.amount} onChange={set('amount')} className={INPUT} />
+                <input type="number" required min={1} step={1} value={form.amount} disabled={monthsOnly} onChange={set('amount')} className={INPUT} />
               </Field>
             </div>
 
@@ -143,19 +149,19 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label={tr('Rumah *', 'House *')}>
-                    <select value={form.house_code} onChange={set('house_code')} className={INPUT}>
+                    <select value={form.house_code} disabled={monthsOnly} onChange={set('house_code')} className={INPUT}>
                       {options(form.house_code, houses.map((h) => h.code))}
                     </select>
                   </Field>
                   <Field label={tr('Metode *', 'Method *')}>
-                    <select value={form.method} onChange={set('method')} className={INPUT}>
+                    <select value={form.method} disabled={monthsOnly} onChange={set('method')} className={INPUT}>
                       <option value="transfer">Transfer</option>
                       <option value="cash">{tr('Tunai', 'Cash')}</option>
                     </select>
                   </Field>
                 </div>
                 <Field label={tr('Nama Pembayar *', 'Payer Name *')}>
-                  <input type="text" required value={form.payer_name} onChange={set('payer_name')} className={INPUT} />
+                  <input type="text" required value={form.payer_name} disabled={monthsOnly} onChange={set('payer_name')} className={INPUT} />
                 </Field>
                 <CoveredMonthsPicker
                   paymentId={item.source_id}
@@ -195,7 +201,7 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
             )}
 
             <Field label={tr('Catatan', 'Note')}>
-              <input type="text" value={form.note || ''} onChange={set('note')} className={INPUT} />
+              <input type="text" value={form.note || ''} disabled={monthsOnly} onChange={set('note')} className={INPUT} />
             </Field>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-stone-100">

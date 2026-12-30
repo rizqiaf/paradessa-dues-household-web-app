@@ -370,7 +370,7 @@ export default function BukuKasPage() {
       )}
       {viewMode === 'month' && isAdmin && isLocked && (
         <p className="text-xs text-stone-500">
-          {tr('Bulan ini sudah dipublikasikan. Batalkan publikasi untuk mengubah transaksi.', 'This month has been published. Unpublish it to change transactions.')}
+          {tr('Bulan ini sudah dipublikasikan. Pada pembayaran iuran hanya bulan yang dibayar yang dapat diubah. Batalkan publikasi untuk perubahan lain.', 'This month has been published. On dues payments only the covered months can be changed. Unpublish it for other changes.')}
         </p>
       )}
 
@@ -471,7 +471,7 @@ export default function BukuKasPage() {
                     <th className="px-4 py-3 text-right">{tr('Masuk (Rp)', 'Income (Rp)')}</th>
                     <th className="px-4 py-3 text-right">{tr('Keluar (Rp)', 'Expense (Rp)')}</th>
                     <th className="px-4 py-3 text-right">{tr('Saldo Berjalan', 'Running Balance')}</th>
-                    {canEdit && <th className="px-4 py-3 text-center">{tr('Aksi', 'Actions')}</th>}
+                    {isAdmin && <th className="px-4 py-3 text-center">{tr('Aksi', 'Actions')}</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
@@ -494,19 +494,19 @@ export default function BukuKasPage() {
                     <td className="px-4 py-3 text-right font-extrabold text-stone-900">
                       {formatRupiah(ledgerData?.opening_balance || 0)}
                     </td>
-                    {canEdit && <td />}
+                    {isAdmin && <td />}
                   </tr>
 
                   {/* Transaction Rows */}
                   {loading ? (
                     <tr>
-                      <td colSpan={canEdit ? 8 : 7} className="px-4 py-12 text-center text-stone-400">
+                      <td colSpan={isAdmin ? 8 : 7} className="px-4 py-12 text-center text-stone-400">
                         {tr('Memuat data buku kas...', 'Loading cash ledger data...')}
                       </td>
                     </tr>
                   ) : ledgerData?.items?.length === 0 ? (
                     <tr>
-                      <td colSpan={canEdit ? 8 : 7} className="px-4 py-12 text-center text-stone-400">
+                      <td colSpan={isAdmin ? 8 : 7} className="px-4 py-12 text-center text-stone-400">
                         {tr('Tidak ada transaksi tercatat untuk bulan', 'No transactions recorded for')} {monthName(selectedMonth, language)} {selectedYear}.
                       </td>
                     </tr>
@@ -549,8 +549,9 @@ export default function BukuKasPage() {
                           <td className="px-4 py-3.5 text-right font-extrabold text-stone-900 whitespace-nowrap">
                             {formatRupiah(item.running_balance)}
                           </td>
-                          {canEdit && (
+                          {isAdmin && (
                             <td className="px-4 py-3.5 text-center">
+                              {(canEdit || item.source_table === 'payment') && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -563,6 +564,7 @@ export default function BukuKasPage() {
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
+                              )}
                             </td>
                           )}
                         </tr>
@@ -585,7 +587,7 @@ export default function BukuKasPage() {
                     <td className="px-4 py-3.5 text-right text-orange-600 text-sm font-black">
                       {formatRupiah(ledgerData?.closing_balance || 0)}
                     </td>
-                    {canEdit && <td />}
+                    {isAdmin && <td />}
                   </tr>
                 </tfoot>
               </table>
@@ -726,6 +728,7 @@ export default function BukuKasPage() {
       {editingItem && (
         <EditTransactionModal
           item={editingItem}
+          monthsOnly={isLocked}
           categories={categories}
           onClose={() => setEditingItem(null)}
           onSaved={(message) => {

@@ -199,6 +199,19 @@ describe('rejected edits change nothing', () => {
     expect((await all('SELECT date FROM payments'))[0].date).toBe('2026-03-10');
   });
 
+  it('allows only re-marking the months of a payment in a locked month', async () => {
+    const id = await pay('A1', 120000);
+    await run(`INSERT INTO month_locks (id, year_month, status, created_at) VALUES ('L', '2026-03', 'terkunci', 'x')`);
+
+    expect((await edit('payment', id, { months: ['2026-02'], amount: 100000 })).status).toBe(403);
+    expect((await edit('payment', id, { months: ['2026-02'], note: 'x' })).status).toBe(403);
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000 });
+
+    expect((await edit('payment', id, { months: ['2026-02'] })).status).toBe(200);
+    expect(await paidByMonth('A1')).toEqual({ '2026-02': 120000 });
+    expect((await getMonthLedger(2026, 3)).closing_balance).toBe(120000);
+  });
+
   it('refuses invalid input', async () => {
     const id = await pay('A1', 120000);
     for (const bad of [{ amount: 0 }, { amount: '5000' }, { amount: 10.5 }, { date: '2026-02-30' }, { house_code: 'Z9' }, { payer_name: ' ' }, { method: 'barter' }]) {
