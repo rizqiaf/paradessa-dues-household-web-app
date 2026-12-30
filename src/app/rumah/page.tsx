@@ -18,6 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatRupiah, formatTanggal } from '@/lib/format';
+import { FEE_PACKAGES, FULL_FEE } from '@/lib/house-fees';
 import { useRole } from '@/context/RoleContext';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -41,6 +42,7 @@ export default function RumahWargaPage() {
       handover_date: h.handover_date || '',
       resident_name: h.currentResident?.name || '',
       phone: h.currentResident?.phone || '',
+      monthly_fee: h.subscriptions.reduce((sum: number, s: any) => sum + s.amount, 0) || FULL_FEE,
     });
     setEditingCode(h.code);
     setSaveError('');
@@ -347,6 +349,25 @@ export default function RumahWargaPage() {
                   className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
                 />
               </div>
+
+              {editingCode && (
+                <div>
+                  <label htmlFor="monthly-fee" className="block text-stone-700 font-bold mb-1">{tr('Iuran per Bulan', 'Monthly Fee')}</label>
+                  <select
+                    id="monthly-fee"
+                    value={formData.monthly_fee}
+                    onChange={(e) => setFormData({ ...formData, monthly_fee: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-stone-900 focus:outline-none focus:border-orange-500"
+                  >
+                    {Object.keys(FEE_PACKAGES).map(Number).sort((a, b) => b - a).map((fee) => (
+                      <option key={fee} value={fee}>{formatRupiah(fee)} ({FEE_PACKAGES[fee].join(' + ')})</option>
+                    ))}
+                  </select>
+                  <p className="text-stone-500 mt-1">
+                    {tr('Dipakai untuk bulan yang belum ditagihkan. Bulan yang sudah tercatat tidak berubah.', 'Used for months not billed yet. Months already recorded do not change.')}
+                  </p>
+                </div>
+              )}
 
               <div className={`flex items-center gap-2 pt-1 ${editingCode ? 'hidden' : ''}`}>
                 <input

@@ -166,6 +166,38 @@ describe('marking the months a payment covers', () => {
   });
 });
 
+describe('choosing what counts as a full month', () => {
+  const status = async () => (await all("SELECT year_month, sum(amount) as due, sum(paid_amount) as paid FROM dues WHERE house_code = 'A1' GROUP BY year_month ORDER BY year_month"))
+    .map((r) => `${r.year_month.slice(5)}:${r.paid}/${r.due}`);
+  const months = ['2026-03', '2026-04', '2026-05', '2026-06'];
+
+  it('makes each marked month fully paid at that fee, and can be changed back', async () => {
+    const id = await pay('A1', 200000);
+    expect((await edit('payment', id, { months, monthly_fee: 50000 })).status).toBe(200);
+    expect(await status()).toEqual(['03:50000/50000', '04:50000/50000', '05:50000/50000', '06:50000/50000']);
+
+    expect((await edit('payment', id, { months: ['2026-03'], monthly_fee: 120000 })).status).toBe(200);
+    expect(await status()).toEqual(['03:120000/120000']);
+  });
+
+  it('lowers an unpaid bill and works in a locked month without moving cash', async () => {
+    const id = await pay('A1', 70000);
+    await run(`INSERT INTO dues (id, house_id, house_code, year_month, component_id, component_name, amount, paid_amount, status, created_at, updated_at)
+      VALUES ('D', 'H-A1', 'A1', '2026-01', 'GEN', 'Sampah', 50000, 0, 'belum bayar', 'x', 'x')`);
+    await run(`INSERT INTO month_locks (id, year_month, status, created_at) VALUES ('L', '2026-03', 'terkunci', 'x')`);
+
+    expect((await edit('payment', id, { months: ['2026-01'], monthly_fee: 70000 })).status).toBe(200);
+    expect(await status()).toEqual(['01:70000/70000']);
+    expect((await getMonthLedger(2026, 3)).closing_balance).toBe(70000);
+  });
+
+  it('refuses any other amount', async () => {
+    const id = await pay('A1', 120000);
+    expect((await edit('payment', id, { monthly_fee: 1 })).status).toBe(400);
+    expect(await status()).toEqual(['03:120000/120000']);
+  });
+});
+
 describe('editing other entries', () => {
   it('updates an expense and the running balance', async () => {
     await run(`INSERT INTO expenses (id, expense_number, date, category, description, amount, created_at, updated_at)

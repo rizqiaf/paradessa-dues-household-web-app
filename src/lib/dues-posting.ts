@@ -7,8 +7,15 @@ import {
   SubscribedComponent,
   UnpaidDueItem,
 } from './allocation';
+import { FEE_PACKAGES } from './house-fees';
 
 /** How a payment's money is posted to (and removed from) dues. */
+
+const ALL_COMPONENTS: SubscribedComponent[] = [
+  { component_name: 'Pokok', amount: 50000 },
+  { component_name: 'Air', amount: 20000 },
+  { component_name: 'Sampah', amount: 50000 },
+];
 
 export const YEAR_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -55,11 +62,30 @@ export async function getSubscriptions(db: DatabaseClient, houseCode: string): P
     WHERE s.house_code = ? AND s.is_active = 1
   `).all<SubscribedComponent>(houseCode);
 
-  return rows.length > 0 ? rows : [
-    { component_name: 'Pokok', amount: 50000 },
-    { component_name: 'Air', amount: 20000 },
-    { component_name: 'Sampah', amount: 50000 },
-  ];
+  return rows.length > 0 ? rows : ALL_COMPONENTS;
+}
+
+/**
+ * Bill these months at one fee package, so paying it counts as a full month.
+ * Components another payment already put money on are kept.
+ */
+export async function billMonthsAt(
+  db: DatabaseClient,
+  house: { id: string; code: string },
+  months: string[],
+  fee: number
+): Promise<SubscribedComponent[]> {
+  const components = ALL_COMPONENTS.filter((c) => FEE_PACKAGES[fee].includes(c.component_name));
+  for (const month of months) {
+    await db.prepare('DELETE FROM dues WHERE house_code = ? AND year_month = ? AND paid_amount = 0').run(house.code, month);
+    for (const c of components) {
+      await db.prepare(`
+        INSERT OR IGNORE INTO dues (id, house_id, house_code, year_month, component_id, component_name, amount, paid_amount, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'GEN', ?, ?, 0, 'belum bayar', datetime('now'), datetime('now'))
+      `).run(`DUE-${house.code}-${month}-${c.component_name}`, house.id, house.code, month, c.component_name, c.amount);
+    }
+  }
+  return components;
 }
 
 export async function applyAllocations(

@@ -1,6 +1,7 @@
 import { DatabaseClient, getDb, recordAuditLog } from './db';
 import { calculateAutoAllocation } from './allocation';
-import { applyAllocations, getOpenDuesFrom, getSubscriptions, reversePaymentPostings, YEAR_MONTH } from './dues-posting';
+import { FEE_PACKAGES } from './house-fees';
+import { applyAllocations, billMonthsAt, getOpenDuesFrom, getSubscriptions, reversePaymentPostings, YEAR_MONTH } from './dues-posting';
 import { normalizeHouseCode } from './format';
 import { LedgerItem } from './types';
 
@@ -158,16 +159,22 @@ export async function updateLedgerEntry(
           WHERE id = ?
         `).run(date, amount, house.id, houseCode, payerName, method, note, id);
 
-        // Newly marked months win. Otherwise only money or house changes move dues.
-        const marked = changes.months !== undefined && String(changes.months) !== String(before.months)
-          ? validMonths(changes.months)
+        // What counts as a full month for the marked months, when it differs from the house's fee
+        const fee = changes.monthly_fee === undefined ? null : Number(changes.monthly_fee);
+        if (fee !== null && !FEE_PACKAGES[fee]) throw new LedgerEditError('Iuran per bulan tidak valid');
+
+        // Newly marked months or a chosen fee win. Otherwise only money or house changes move dues.
+        const marked = fee !== null || (changes.months !== undefined && String(changes.months) !== String(before.months))
+          ? validMonths(next.months)
           : null;
         if (!marked && amount === before.amount && houseCode === before.house_code) break;
 
         const startMonth: string = marked?.[0] ?? before.months[0] ?? date.slice(0, 7);
 
         await reversePaymentPostings(tx, id);
-        const subscriptions = await getSubscriptions(tx, houseCode);
+        const subscriptions = fee !== null
+          ? await billMonthsAt(tx, { id: house.id, code: houseCode }, marked!, fee)
+          : await getSubscriptions(tx, houseCode);
         const openDues = await getOpenDuesFrom(tx, houseCode, startMonth, subscriptions);
         // With marked months the money goes only there: no other months are generated, the rest becomes credit
         const allocation = marked

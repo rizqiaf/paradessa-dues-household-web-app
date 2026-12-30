@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { LedgerItem } from '@/lib/types';
+import { FEE_PACKAGES } from '@/lib/house-fees';
+import { formatRupiah } from '@/lib/format';
 import CoveredMonthsPicker from '@/components/CoveredMonthsPicker';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -170,6 +172,18 @@ export default function EditTransactionModal({ item, categories, published, onCl
                   value={form.months}
                   onChange={(months) => setForm({ ...form, months })}
                 />
+                <Field label={tr('Lunas per Bulan', 'Full Payment per Month')}>
+                  <select
+                    value={form.monthly_fee ?? ''}
+                    onChange={(e) => setForm({ ...form, monthly_fee: e.target.value ? Number(e.target.value) : undefined })}
+                    className={INPUT}
+                  >
+                    <option value="">{tr('Tidak diubah (ikut iuran rumah)', 'Unchanged (use the house fee)')}</option>
+                    {Object.keys(FEE_PACKAGES).map(Number).sort((a, b) => b - a).map((fee) => (
+                      <option key={fee} value={fee}>{formatRupiah(fee)}</option>
+                    ))}
+                  </select>
+                </Field>
                 <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:text-amber-200">
                   {tr('Uang dibagi ke bulan yang ditandai, mulai dari yang paling awal. Jika tanda bulan tidak diubah tetapi nominal atau rumah diubah, alokasi dihitung otomatis. Status Rekap Iuran ikut berubah.', 'The money is split across the marked months, earliest first. If you leave the marks as they are but change the amount or house, it is allocated automatically. The Dues Summary updates to match.')}
                 </p>

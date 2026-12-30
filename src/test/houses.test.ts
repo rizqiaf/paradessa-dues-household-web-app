@@ -28,6 +28,7 @@ beforeAll(async () => {
   admin = (await createSession('USR-ADMIN-1')).token;
   warga = (await createSession('USR-WARGA-A1')).token;
   await getDb().exec(`
+    INSERT OR IGNORE INTO fee_components (id, name, amount, effective_from) VALUES ('FC-POKOK','Pokok',50000,'2025-01-01');
     INSERT INTO houses (id, code, block, status, handover_date, notes, created_at, updated_at) VALUES ('H-A1','A1','A','dihuni','2025-05-02','keep','x','x');
     INSERT INTO residents (id, house_id, house_code, name, phone, start_date, is_active, created_at) VALUES ('R1','H-A1','A1','Eko','0812','2025-05-02',1,'x');
   `);
@@ -42,6 +43,15 @@ describe('editing a household', () => {
     expect(await edit({ resident_name: ' Eko Agung ' })).toBe(200);
     expect(await residents()).toEqual([{ name: 'Eko Agung', phone: '0812' }]);
     expect(await house()).toEqual({ status: 'dihuni', handover_date: '2025-05-02', notes: 'keep' });
+  });
+
+  it('sets the monthly fee, and the full fee removes the override', async () => {
+    const fee = async () => (await getDb().prepare("SELECT component_name FROM house_subscriptions WHERE house_code = 'A1'").all<any>()).map((r) => r.component_name);
+    expect(await edit({ monthly_fee: 50000 })).toBe(200);
+    expect(await fee()).toEqual(['Pokok']);
+    expect(await edit({ monthly_fee: 999 })).toBe(400);
+    expect(await edit({ monthly_fee: 120000 })).toBe(200);
+    expect(await fee()).toEqual([]);
   });
 
   it('refuses a blank name, a bad date and residents', async () => {

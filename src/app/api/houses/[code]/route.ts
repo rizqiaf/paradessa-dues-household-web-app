@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireUser } from '@/lib/auth';
 import { getDb, recordAuditLog } from '@/lib/db';
+import { FEE_PACKAGES, FULL_FEE } from '@/lib/house-fees';
 import { normalizeHouseCode, formatRupiah, formatTanggal, formatBulanTahun } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -147,6 +148,7 @@ export async function PUT(request: NextRequest, { params }: { params: { code: st
     const invalid = !['dihuni', 'kosong', 'kantor'].includes(status as string) ? 'Status rumah tidak valid'
       : handover && !/^\d{4}-\d{2}-\d{2}$/.test(handover) ? 'Tanggal serah terima tidak valid'
       : resident && !name ? 'Nama penghuni wajib diisi'
+      : body.monthly_fee !== undefined && !FEE_PACKAGES[body.monthly_fee] ? 'Iuran per bulan tidak valid'
       : null;
     if (invalid) return NextResponse.json({ success: false, error: invalid }, { status: 400 });
 
@@ -161,9 +163,19 @@ export async function PUT(request: NextRequest, { params }: { params: { code: st
           VALUES (?, ?, ?, ?, ?, coalesce(?, date('now')), 1, datetime('now'))
         `).run(`R-${code}-${Date.now()}`, house.id, code, name, phone, handover);
       }
+      // Applies to dues created from now on; months already billed keep their amount
+      if (body.monthly_fee !== undefined) {
+        await tx.prepare('DELETE FROM house_subscriptions WHERE house_code = ?').run(code);
+        for (const component of body.monthly_fee === FULL_FEE ? [] : FEE_PACKAGES[body.monthly_fee]) {
+          await tx.prepare(`
+            INSERT INTO house_subscriptions (id, house_id, house_code, component_id, component_name, effective_from, is_active)
+            VALUES (?, ?, ?, ?, ?, date('now'), 1)
+          `).run(`SUB-${code}-${component}`, house.id, code, `FC-${component.toUpperCase()}`, component);
+        }
+      }
       await recordAuditLog(auth.name, 'UPDATE', 'house', house.id,
         { status: house.status, handover_date: house.handover_date, resident_name: resident?.name, phone: resident?.phone },
-        { status, handover_date: handover, resident_name: name, phone }, tx);
+        { status, handover_date: handover, resident_name: name, phone, monthly_fee: body.monthly_fee }, tx);
     });
 
     return NextResponse.json({ success: true, code });
