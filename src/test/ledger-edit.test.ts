@@ -127,6 +127,45 @@ describe('editing a payment', () => {
   });
 });
 
+describe('marking the months a payment covers', () => {
+  it('moves the money to exactly the marked months, skipping the gap', async () => {
+    const id = await pay('A1', 240000);
+
+    const res = await edit('payment', id, { months: ['2026-07', '2026-05'] });
+
+    expect(res.allocationSummary).toBe("Iuran 2 bulan: Mei'26, Jul'26");
+    expect(await paidByMonth('A1')).toEqual({ '2026-05': 120000, '2026-07': 120000 });
+  });
+
+  it('keeps the allocation when the marks are sent back unchanged', async () => {
+    const id = await pay('A1', 240000);
+
+    const res = await edit('payment', id, { months: ['2026-03', '2026-04'], note: 'x' });
+
+    expect(res.allocationSummary).toBeUndefined();
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000, '2026-04': 120000 });
+  });
+
+  it('keeps money beyond the marked months as credit', async () => {
+    const id = await pay('A1', 240000);
+
+    await edit('payment', id, { months: ['2026-06'] });
+
+    expect(await paidByMonth('A1')).toEqual({ '2026-06': 120000 });
+    expect((await all('SELECT amount FROM house_credits'))[0].amount).toBe(120000);
+  });
+
+  it('refuses months it cannot pay and changes nothing', async () => {
+    await pay('A1', 120000); // March
+    const id = await pay('A1', 120000, '2026-03-11', '2026-04');
+
+    for (const months of [['2026-03'], ['2026-04', '2026-05'], [], ['2026-13'], ['2026-04', '2029-01'], 'April']) {
+      expect((await edit('payment', id, { months })).status, JSON.stringify(months)).toBe(400);
+    }
+    expect(await paidByMonth('A1')).toEqual({ '2026-03': 120000, '2026-04': 120000 });
+  });
+});
+
 describe('editing other entries', () => {
   it('updates an expense and the running balance', async () => {
     await run(`INSERT INTO expenses (id, expense_number, date, category, description, amount, created_at, updated_at)

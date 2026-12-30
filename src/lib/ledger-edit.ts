@@ -1,6 +1,6 @@
 import { DatabaseClient, getDb, recordAuditLog } from './db';
 import { calculateAutoAllocation } from './allocation';
-import { applyAllocations, getOpenDuesFrom, getSubscriptions, reversePaymentPostings } from './dues-posting';
+import { applyAllocations, getOpenDuesFrom, getSubscriptions, reversePaymentPostings, YEAR_MONTH } from './dues-posting';
 import { normalizeHouseCode } from './format';
 import { LedgerItem } from './types';
 
@@ -30,7 +30,11 @@ export async function getLedgerEntry(source: string, id: string, db: DatabaseCli
   if (!row || (source === 'advance_settlement' && row.settlement_type !== 'cash')) {
     throw new LedgerEditError('Transaksi tidak ditemukan', 404);
   }
-  return { ...row };
+  if (source !== 'payment') return { ...row };
+
+  const months = (await db.prepare('SELECT DISTINCT year_month FROM payment_allocations WHERE payment_id = ? ORDER BY year_month')
+    .all(id)) as Array<{ year_month: string }>;
+  return { ...row, months: months.map((m) => m.year_month) };
 }
 
 function requiredText(value: unknown, label: string): string {
@@ -57,6 +61,17 @@ function validAmount(value: unknown): number {
     throw new LedgerEditError('Nominal harus berupa angka bulat lebih dari 0');
   }
   return value;
+}
+
+/** Dues months the treasurer marked for a payment, oldest first. */
+function validMonths(value: unknown): string[] {
+  const months = Array.isArray(value) ? Array.from(new Set(value)).sort() : [];
+  if (months.length === 0 || !months.every((m) => typeof m === 'string' && YEAR_MONTH.test(m))) {
+    throw new LedgerEditError('Pilih minimal satu bulan yang dibayar');
+  }
+  const [firstYear, lastYear] = [months[0], months[months.length - 1]].map((m) => Number((m as string).slice(0, 4)));
+  if (lastYear - firstYear > 1) throw new LedgerEditError('Rentang bulan yang dipilih terlalu panjang');
+  return months as string[];
 }
 
 async function assertUnlocked(db: DatabaseClient, ...dates: string[]) {
@@ -136,16 +151,28 @@ export async function updateLedgerEntry(
           WHERE id = ?
         `).run(date, amount, house.id, houseCode, payerName, method, note, id);
 
-        // Only money or house changes move dues; anything else keeps the treasurer's allocation
-        if (amount === before.amount && houseCode === before.house_code) break;
+        // Newly marked months win. Otherwise only money or house changes move dues.
+        const marked = changes.months !== undefined && String(changes.months) !== String(before.months)
+          ? validMonths(changes.months)
+          : null;
+        if (!marked && amount === before.amount && houseCode === before.house_code) break;
 
-        const first = (await tx.prepare('SELECT min(year_month) as month FROM payment_allocations WHERE payment_id = ?').get(id)) as any;
-        const startMonth: string = first?.month || date.slice(0, 7);
+        const startMonth: string = marked?.[0] ?? before.months[0] ?? date.slice(0, 7);
 
         await reversePaymentPostings(tx, id);
         const subscriptions = await getSubscriptions(tx, houseCode);
         const openDues = await getOpenDuesFrom(tx, houseCode, startMonth, subscriptions);
-        const allocation = calculateAutoAllocation(amount, openDues, subscriptions, date.slice(0, 7), startMonth);
+        // With marked months the money goes only there: no other months are generated, the rest becomes credit
+        const allocation = marked
+          ? calculateAutoAllocation(amount, openDues.filter((d) => marked.includes(d.year_month)), [], date.slice(0, 7))
+          : calculateAutoAllocation(amount, openDues, subscriptions, date.slice(0, 7), startMonth);
+        for (const month of marked ?? []) {
+          if (allocation.monthsCovered.includes(month)) continue;
+          const stillOwed = openDues.some((d) => d.year_month === month && d.remaining > 0);
+          throw new LedgerEditError(stillOwed
+            ? `Nominal tidak cukup untuk menutup bulan ${month}`
+            : `Bulan ${month} sudah lunas oleh pembayaran lain`);
+        }
         await applyAllocations(tx, { id, houseId: house.id, houseCode }, allocation.allocations, subscriptions);
         if (allocation.houseCredit > 0) {
           await tx.prepare(`

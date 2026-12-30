@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { LedgerItem } from '@/lib/types';
+import CoveredMonthsPicker from '@/components/CoveredMonthsPicker';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
@@ -156,8 +157,15 @@ export default function EditTransactionModal({ item, categories, onClose, onSave
                 <Field label={tr('Nama Pembayar *', 'Payer Name *')}>
                   <input type="text" required value={form.payer_name} onChange={set('payer_name')} className={INPUT} />
                 </Field>
+                <CoveredMonthsPicker
+                  paymentId={item.source_id}
+                  houseCode={form.house_code}
+                  initialYear={Number((form.months[0] || form.date).slice(0, 4))}
+                  value={form.months}
+                  onChange={(months) => setForm({ ...form, months })}
+                />
                 <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:text-amber-200">
-                  {tr('Jika nominal atau rumah diubah, alokasi iuran dihitung ulang dan status Rekap Iuran ikut berubah.', 'If the amount or house is changed, the dues allocation is recalculated and the Dues Summary status changes too.')}
+                  {tr('Uang dibagi ke bulan yang ditandai, mulai dari yang paling awal. Jika tanda bulan tidak diubah tetapi nominal atau rumah diubah, alokasi dihitung otomatis. Status Rekap Iuran ikut berubah.', 'The money is split across the marked months, earliest first. If you leave the marks as they are but change the amount or house, it is allocated automatically. The Dues Summary updates to match.')}
                 </p>
               </>
             )}
