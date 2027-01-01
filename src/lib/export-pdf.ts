@@ -6,6 +6,11 @@ import { MonthLedgerSummary } from './types';
 import { PARADESSA_LOGO_DATA_URL } from './logo-data';
 
 // Export official monthly report to PDF
+/** Wordmark centred above the address line, at its own 1200x156 proportions. */
+function addLogo(doc: jsPDF, pageWidth: number) {
+  doc.addImage(PARADESSA_LOGO_DATA_URL, 'PNG', (pageWidth - 82) / 2, 4, 82, 82 * (156 / 1200));
+}
+
 export function exportMonthlyReportToPdf(report: MonthlyReportData) {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -17,7 +22,7 @@ export function exportMonthlyReportToPdf(report: MonthlyReportData) {
 
   // Official Logo
   try {
-    doc.addImage(PARADESSA_LOGO_DATA_URL, 'PNG', (pageWidth - 52) / 2, 7, 52, 7);
+    addLogo(doc, pageWidth);
   } catch {
     // fallback if image rendering fails
   }
@@ -185,7 +190,7 @@ export function exportStatementToPdf(stmt: any) {
 
   // Official Logo
   try {
-    doc.addImage(PARADESSA_LOGO_DATA_URL, 'PNG', (pageWidth - 48) / 2, 7, 48, 6.5);
+    addLogo(doc, pageWidth);
   } catch {
     // fallback
   }

@@ -94,11 +94,11 @@ export default function Navbar() {
           <div className="flex flex-wrap items-center justify-between min-h-14 sm:min-h-16 gap-x-1.5 sm:gap-x-4">
             {/* Brand Logo & Cluster Name - Ujung Kiri (Far Left) */}
             <Link href="/" prefetch={false} className="flex items-center gap-2 sm:gap-3 min-w-0 group shrink-0">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-700 p-1 sm:p-1.5 flex items-center justify-center shadow-xs shrink-0 group-hover:border-orange-400 group-hover:shadow-sm transition-all">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-700 p-0.5 sm:p-1 flex items-center justify-center shadow-xs shrink-0 group-hover:border-orange-400 group-hover:shadow-sm transition-all">
                 <img
                   src="/images/paradessa-emblem.png"
                   alt="Paradessa Habitat"
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform"
+                  className="w-full h-full object-contain dark:invert group-hover:scale-105 transition-transform"
                 />
               </div>
               <div className="flex flex-col min-w-0 max-w-[155px] xs:max-w-[200px] sm:max-w-none">

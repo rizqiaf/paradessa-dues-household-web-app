@@ -216,7 +216,7 @@ export default function LaporanBulananPage() {
               <img
                 src="/images/paradessa-logo.png"
                 alt="Paradessa Habitat"
-                className="h-9 sm:h-11 w-auto object-contain"
+                className="w-[460px] max-w-full h-auto dark:invert print:!invert-0"
               />
             </div>
             <p className="text-xs text-stone-500 font-medium max-w-xl mx-auto leading-relaxed">

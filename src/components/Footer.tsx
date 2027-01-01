@@ -40,11 +40,11 @@ export default function Footer() {
           {/* Column 1: Brand & Cluster Info */}
           <div className="space-y-3.5 sm:col-span-2 lg:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/80 p-1.5 flex items-center justify-center shrink-0 group-hover:border-orange-400 transition-colors">
+              <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/80 p-1 flex items-center justify-center shrink-0 group-hover:border-orange-400 transition-colors">
                 <img
                   src="/images/paradessa-emblem.png"
                   alt="Paradessa Habitat"
-                  className="w-full h-full object-contain"
+                  className="w-full h-full object-contain dark:invert"
                 />
               </div>
               <div>

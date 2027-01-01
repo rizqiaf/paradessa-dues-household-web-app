@@ -195,7 +195,7 @@ export default function LoginPage() {
               <img
                 src="/images/paradessa-logo.png"
                 alt="Paradessa Habitat"
-                className="h-9 sm:h-11 w-auto object-contain dark:brightness-110"
+                className="w-[380px] max-w-full h-auto dark:invert"
               />
             </div>
           </div>
